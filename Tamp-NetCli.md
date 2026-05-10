@@ -98,6 +98,37 @@ DotNet.Publish(s => s
 
 Settings: `Project`, `Configuration`, `NoBuild`, `NoRestore`, `NoDependencies`, `Output`, `Runtime`, `Framework`, `SelfContained` (nullable bool — null omits the flag), `PublishSingleFile`, `PublishTrimmed`, `PublishReadyToRun`, `VersionSuffix`, MSBuild properties.
 
+## DotNet.NuGetPush
+
+Publish a `.nupkg` (or a glob of them) to a NuGet feed. Wrapper-symmetric across local-dev and CI: the same target call works whether you're running `tamp push` from your laptop or the equivalent step in TeamCity / Azure DevOps / GitHub Actions. No need for vendor-specific publish plugins.
+
+```csharp
+[Secret("NuGet API key", EnvironmentVariable = "NUGET_API_KEY")]
+Secret NuGetApiKey = null!;
+
+Target Push => _ => _
+    .TopLevel()
+    .DependsOn(nameof(Pack))
+    .OnlyWhen(() => Git.Branch == "main")
+    .Requires(() => NuGetApiKey != null)
+    .Executes(() => Artifacts.GlobFiles("*.nupkg")
+        .Select(p => DotNet.NuGetPush(s => s
+            .SetPackagePath(p)
+            .SetSource("https://api.nuget.org/v3/index.json")
+            .SetApiKey(NuGetApiKey)
+            .SetSkipDuplicate(true))));
+```
+
+Settings: `PackagePath` (required, supports globs like `artifacts/*.nupkg`), `Source` (defaults to nuget.org if unset), `ApiKey` (typed `Secret` — value is registered with the runner's redaction table so any echo in the log is scrubbed), `SymbolSource` and `SymbolApiKey` (Secret) for separate symbol feeds, `NoSymbols`, `SkipDuplicate` (recommended for CI re-runs — makes the push idempotent), `Timeout`, `DisableBuffering`, `NoServiceEndpoint`, `ForceEnglishOutput`.
+
+### Key handling
+
+The `--api-key` flag has to be on the command line — `dotnet nuget push` doesn't accept the value via stdin. So the API key is briefly visible to the OS process table while the child process runs (a standard OS-level limitation). Tamp's redaction layer scrubs the value from any log output that flows through the executor's writer.
+
+For CI publishes, **prefer trusted publishing** over long-lived API keys. NuGet's [Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing) on GitHub Actions uses OIDC to mint a 1-hour API key per workflow run — no secret in CI configuration, automatic rotation, scoped to a specific workflow file. The same `DotNet.NuGetPush` wrapper handles both modes; only the source of the API key differs.
+
+A worked GitHub Actions release workflow using trusted publishing is in [this repo's `.github/workflows/release.yml`](https://github.com/tamp-build/tamp/blob/main/.github/workflows/release.yml).
+
 ## Recipes
 
 ### Standard restore → build → test → pack pipeline
