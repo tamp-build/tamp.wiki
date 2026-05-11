@@ -54,7 +54,9 @@ Docker.Logout(s => s.SetServer("registry.example.com"));
 
 Settings: `Server`.
 
-## Docker.Build
+## Docker.Build *(BuildKit by default, 0.3.0+)*
+
+`Docker.Build` routes to `docker buildx build` — BuildKit-backed builds with `RUN --mount=type=cache`, `# syntax=docker/dockerfile:1.x` frontends, named build contexts, and the rest of modern Dockerfile syntax. In 2026 reality the legacy builder is the exotic case; the wrapper default reflects that.
 
 ```csharp
 Docker.Build(s => s
@@ -64,12 +66,30 @@ Docker.Build(s => s
     .AddTag($"registry.example.com/myapp:{Git.Commit[..7]}")
     .SetBuildArg("VERSION", "1.2.3")
     .SetLabel("org.opencontainers.image.source", "https://github.com/tamp-build/tamp")
-    .SetPlatform("linux/amd64,linux/arm64")
-    .SetNoCache(false)
+    .AddPlatform("linux/amd64")
+    .AddPlatform("linux/arm64")
+    .AddCacheFrom("type=registry,ref=registry.example.com/myapp:cache")
+    .SetPush(true)
     .SetPull(true));
 ```
 
-Settings: `Context` (defaults to `.`), `Dockerfile`, `Tags` (list, repeated as multiple `--tag`), `BuildArgs` (dict, emitted as `--build-arg KEY=VALUE`), `Labels` (dict), `Target`, `Platform`, `NoCache`, `Pull`, `Quiet`, `Network`, `OutputType`, `Progress`.
+Settings (`DockerBuildxBuildSettings`): `Context` (defaults to `.`), `Dockerfile`, `Tags`, `BuildArgs`, `Labels`, `Target`, `Platforms` (collection), `CacheFrom` / `CacheTo` (collections), `Outputs` (collection), `Push`, `Load`, `NoCache`, `Pull`, `Network`, `Progress`, `SecretsArgs`, `Metadata`, `Sbom`, `Provenance`.
+
+### `Docker.LegacyBuild` (pre-BuildKit fallback)
+
+If your Dockerfile predates BuildKit-only syntax and you specifically need the legacy `docker build` (no `buildx` subcommand), use `LegacyBuild`:
+
+```csharp
+Docker.LegacyBuild(s => s
+    .SetContext(".")
+    .AddTag("myapp:legacy")
+    .SetQuiet(true)
+    .SetOutputType("type=tar"));  // single-value, legacy-only flags
+```
+
+Settings (`DockerLegacyBuildSettings`): same shape as the old 0.2.0 `Docker.Build`. Includes legacy-only flags (`SetQuiet`, `SetPlatform` (single value), `SetOutputType` (single value)) that BuildKit replaced with collection-shaped equivalents.
+
+**Migration from 0.2.0**: compile errors point you at the right path. Most calls keep working as `Docker.Build`; `SetQuiet` / single-value `SetPlatform` / single-value `SetOutputType` need either `LegacyBuild` or the buildx-collection equivalents (`AddPlatform`, `AddOutput`).
 
 ## Docker.Tag
 

@@ -33,14 +33,19 @@ Common knobs (apply to every verb) live on `TurboSettingsBase`: `Cwd`, `NoColor`
 ## Quick example — HoldFast frontend `build:fast`
 
 ```csharp
-[NuGetPackage("turbo", UseSystemPath = true)]
-readonly Tool TurboTool = null!;
+// Workspace-local turbo (the standard Turborepo deployment) — needs Tamp.Core ≥ 1.0.8.
+// Bin doesn't exist until yarn install runs; consumers MUST DependsOn(YarnInstall).
+[FromNodeModules("turbo")] readonly Tool TurboTool = null!;
+
+// For globally-installed turbo (brew install turbo / npm i -g turbo), use [FromPath] instead.
+// [FromPath("turbo")] readonly Tool TurboTool = null!;
 
 [Secret("Turbo remote cache token", EnvironmentVariable = "TURBO_TOKEN")]
-readonly Secret? TurboToken = null!;
+readonly Secret? TurboToken = null;
 
-Target FrontendBuild => _ => _.Executes(() =>
-    Turbo.Run(TurboTool, s => s
+Target FrontendBuild => _ => _
+    .DependsOn(nameof(YarnInstall))
+    .Executes(() => Turbo.Run(TurboTool, s => s
         .AddTask("build:fast")
         .AddFilter("@holdfast-io/frontend...")
         .SetConcurrency(4)
@@ -48,13 +53,16 @@ Target FrontendBuild => _ => _.Executes(() =>
         .SetToken(TurboToken)
         .SetWorkingDirectory(RootDirectory / "frontend")));
 
-Target FrontendDockerStaging => _ => _.Executes(() =>
-    Turbo.Prune(TurboTool, s => s
+Target FrontendDockerStaging => _ => _
+    .DependsOn(nameof(YarnInstall))
+    .Executes(() => Turbo.Prune(TurboTool, s => s
         .AddScope("@holdfast-io/frontend")
         .SetDocker()
         .SetOutDir("pruned")
         .SetWorkingDirectory(RootDirectory / "frontend")));
 ```
+
+> **Multi-value flags are collection-shaped.** Use `AddTask` / `AddTasks` / `AddFilter` / `AddScope` (NOT `SetTask` / `SetFilter`). Call them once per value; the wrapper joins them into the wire-level flag list. The "Set" naming is reserved for single-value knobs (`SetConcurrency`, `SetToken`, etc.).
 
 ## See also
 

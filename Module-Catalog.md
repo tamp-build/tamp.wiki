@@ -9,11 +9,11 @@ Every first-party Tamp module currently shipping. The contract for each is the s
 | `Tamp.Core` | the framework itself | (you already have it) |
 | `Tamp.Cli` | the global tool, bare-command flavor (`tamp`) | (you already have it) |
 | `dotnet-tamp` | the global tool, dotnet-verb flavor (`dotnet tamp`) | (you already have it) |
-| [`Tamp.NetCli.V8`](Tamp-NetCli) | .NET 8 SDK CLI (`dotnet build`, `test`, `pack`, `publish`, `restore`, `format`) | [reference](Tamp-NetCli) |
+| [`Tamp.NetCli.V8`](Tamp-NetCli) | .NET 8 SDK CLI (`dotnet build`, `test`, `pack`, `publish`, `restore`, `clean`, `format`) — 1.0.9+ adds solution-mode TRX auto-disambiguation | [reference](Tamp-NetCli) |
 | [`Tamp.NetCli.V9`](Tamp-NetCli) | .NET 9 SDK CLI | [reference](Tamp-NetCli) |
 | [`Tamp.NetCli.V10`](Tamp-NetCli) | .NET 10 SDK CLI | [reference](Tamp-NetCli) |
 | `Tamp.DotNetCoverage.V18` | `dotnet-coverage` collector and merge | satellite-style in `tamp` core repo |
-| [`Tamp.Docker.V27`](Tamp-Docker) | Docker 27.x CLI (`login`, `build`, `tag`, `push`, `pull`, + `compose` and `buildx` sub-facades since 0.2.0) | [reference](Tamp-Docker) |
+| [`Tamp.Docker.V27`](Tamp-Docker) | Docker 27.x CLI. **0.3.0 (breaking):** `Docker.Build` now routes to BuildKit (`docker buildx build`); pre-BuildKit builder available as `Docker.LegacyBuild`. Also `tag`, `push`, `pull`, full `compose` + `buildx` sub-facades. | [reference](Tamp-Docker) |
 | `Tamp.SonarScanner.V10` / `Tamp.SonarScannerCli.V6` | SonarScanner for .NET 10 + the standalone CLI | [`tamp-sonar`](https://github.com/tamp-build/tamp-sonar) |
 | `Tamp.EFCore.V8` / `V9` / `V10` | EF Core `dotnet ef` migrations per major | [`tamp-ef`](https://github.com/tamp-build/tamp-ef) |
 | `Tamp.GitVersion.V6` | GitVersion 6 — SemVer from git history | [`tamp-gitversion`](https://github.com/tamp-build/tamp-gitversion) |

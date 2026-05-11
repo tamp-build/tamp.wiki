@@ -137,7 +137,48 @@ Three escape hatches for special cases:
 | `Version = "..."` | Pin the version. Default = latest stable (one network round-trip on first use). |
 | `ExecutableName = "..."` | The installed binary name differs from the package id. |
 | `LocalCachePath = "..."` | Skip install entirely; resolve from a pre-staged directory. For locked-down environments that can't reach nuget.org. |
-| `UseSystemPath = true` | Skip install; resolve against the OS PATH. For tools you expect to be system-installed. |
+| `UseSystemPath = true` | Legacy. Resolves against the OS PATH. Prefer `[FromPath]` (below) — it has the same intent with better naming and full Windows extension probing (`.cmd / .exe / .bat / .ps1`, not just `.exe`). |
+
+### `[FromPath]` *(Tamp.Core 1.0.8+)*
+
+Resolves a native executable from the OS `PATH`. The canonical way to inject non-NuGet tools (Docker, yarn, git, docker-compose, etc.).
+
+```csharp
+[FromPath("docker")] readonly Tool Docker = null!;
+[FromPath("yarn")]   readonly Tool Yarn   = null!;
+[FromPath("gh", Optional = true)] readonly Tool? Gh = null;
+```
+
+| Property | Default | Behavior |
+|---|---|---|
+| `Optional = false` | throws at injection time | Injects `null` when the executable can't be found; consumer can `Requires(() => tool != null)` or branch on it. |
+
+On Windows, the resolver probes extensions in order: `.cmd`, `.exe`, `.bat`, `.ps1`, then the bare name. On POSIX, only the bare name. PATH-order is preserved (first hit wins). For inline use without an attribute: `Tool.FromPath("yarn")` (throws) or `Tool.TryFromPath("yarn")` (returns null).
+
+### `[FromNodeModules]` *(Tamp.Core 1.0.8+)*
+
+Resolves a tool installed under `<projectRoot>/node_modules/.bin/<name>` — the standard place workspace-local Node tools live (turbo, vite, vitest, tsc, eslint, etc.).
+
+```csharp
+[FromNodeModules("turbo")]   readonly Tool Turbo  = null!;
+[FromNodeModules("vite")]    readonly Tool Vite   = null!;
+[FromNodeModules("vitest", Optional = true)] readonly Tool? Vitest = null;
+```
+
+| Property | Default | Behavior |
+|---|---|---|
+| `ProjectRoot` | `TampBuild.RootDirectory` | Override for nested workspaces (e.g. `ProjectRoot = "frontend"`). Relative paths resolve against `RootDirectory`; absolute paths win as-is. |
+| `Optional` | `false` | Same semantics as `[FromPath]`. |
+
+**Important**: the binary doesn't exist until `yarn install` (or `npm install`) runs. Targets that consume the injected `Tool` must `DependsOn(nameof(YarnInstall))`:
+
+```csharp
+Target FrontendBuild => _ => _
+    .DependsOn(nameof(YarnInstall))
+    .Executes(() => Turbo.Run(Turbo, s => s.AddTask("build")));
+```
+
+On Windows, the resolver probes `.cmd` (the standard yarn-installed shim) before `.exe`. For inline use: `Tool.FromNodeModules("turbo", projectRoot)` / `Tool.TryFromNodeModules(...)`. The "not found" error message includes a `yarn install` hint.
 
 ## Building your own injection attribute
 
@@ -160,7 +201,7 @@ This is the extensibility point for ecosystem authors who want to add `[NpmPacka
 
 ParameterBinder runs **once at the start of `Execute<T>(args)`**, in this order:
 
-1. ValueInjection attributes (Solution, GitRepository, NuGetPackage, custom)
+1. ValueInjection attributes (Solution, GitRepository, NuGetPackage, FromPath, FromNodeModules, custom)
 2. `[Parameter]` bindings
 
 Targets are then collected, the graph is built, and the executor takes over. Properties are stable for the lifetime of the build invocation.
