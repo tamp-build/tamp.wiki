@@ -9,12 +9,25 @@ Every first-party Tamp module currently shipping. The contract for each is the s
 | `Tamp.Core` | the framework itself | (you already have it) |
 | `Tamp.Cli` | the global tool, bare-command flavor (`tamp`) | (you already have it) |
 | `dotnet-tamp` | the global tool, dotnet-verb flavor (`dotnet tamp`) | (you already have it) |
-| [`Tamp.NetCli.V8`](Tamp-NetCli) | .NET 8 SDK CLI (`dotnet build`, `test`, `pack`, `publish`, `restore`) | [reference](Tamp-NetCli) |
+| [`Tamp.NetCli.V8`](Tamp-NetCli) | .NET 8 SDK CLI (`dotnet build`, `test`, `pack`, `publish`, `restore`, `format`) | [reference](Tamp-NetCli) |
 | [`Tamp.NetCli.V9`](Tamp-NetCli) | .NET 9 SDK CLI | [reference](Tamp-NetCli) |
 | [`Tamp.NetCli.V10`](Tamp-NetCli) | .NET 10 SDK CLI | [reference](Tamp-NetCli) |
-| [`Tamp.Docker.V27`](Tamp-Docker) | Docker 27.x CLI (`login`, `logout`, `build`, `tag`, `push`, `pull`) | [reference](Tamp-Docker) |
+| `Tamp.DotNetCoverage.V18` | `dotnet-coverage` collector and merge | satellite-style in `tamp` core repo |
+| [`Tamp.Docker.V27`](Tamp-Docker) | Docker 27.x CLI (`login`, `build`, `tag`, `push`, `pull`, + `compose` and `buildx` sub-facades since 0.2.0) | [reference](Tamp-Docker) |
+| `Tamp.SonarScanner.V10` / `Tamp.SonarScannerCli.V6` | SonarScanner for .NET 10 + the standalone CLI | [`tamp-sonar`](https://github.com/tamp-build/tamp-sonar) |
+| `Tamp.EFCore.V8` / `V9` / `V10` | EF Core `dotnet ef` migrations per major | [`tamp-ef`](https://github.com/tamp-build/tamp-ef) |
+| `Tamp.GitVersion.V6` | GitVersion 6 — SemVer from git history | [`tamp-gitversion`](https://github.com/tamp-build/tamp-gitversion) |
+| `Tamp.ReportGenerator.V5` | ReportGenerator — coverage HTML/badge/markdown | [`tamp-reportgenerator`](https://github.com/tamp-build/tamp-reportgenerator) |
+| `Tamp.GitHubCli.V2` | `gh` CLI (release, pr, issue, api, repo, auth) | [`tamp-gh`](https://github.com/tamp-build/tamp-gh) |
+| [`Tamp.Yarn.V4`](Tamp-Yarn) | Yarn Berry 4 (install, run, workspaces, npm publish) | [reference](Tamp-Yarn) |
+| [`Tamp.Turbo.V2`](Tamp-Turbo) | Turborepo 2 (`run`, `prune --docker`, `ls`, `info`, `daemon`) | [reference](Tamp-Turbo) |
+| [`Tamp.Vite.V5`](Tamp-Vite) | Vite 5 (`dev`, `build`, `preview`, `optimize`) AND Vitest 1 (`run`, `watch`, `related`, `bench`, `typecheck`) | [reference](Tamp-Vite) |
+| [`Tamp.GraphQLCodegen.V5`](Tamp-GraphQLCodegen) | `graphql-code-generator` 5 (`generate`, `init`, `--watch`, `--require`) | [reference](Tamp-GraphQLCodegen) |
+| [`Tamp.Playwright.V1`](Tamp-Playwright) | Playwright 1 (test, install, codegen, show-report, merge-reports, sharding) | [reference](Tamp-Playwright) |
+| [`Tamp.TruffleHog.V3`](Tamp-TruffleHog) | TruffleHog 3 (git, github, filesystem, docker; PAT typed as Secret) | [reference](Tamp-TruffleHog) |
+| [`Tamp.CodeQL.V2`](Tamp-CodeQL) | CodeQL 2 (database, github upload-results, resolve, pack, query; PAT via stdin) | [reference](Tamp-CodeQL) |
 
-NuGet listing: <https://www.nuget.org/profiles/tamp>.
+NuGet listing: <https://www.nuget.org/profiles/tamp> · the **`Tamp.*`** prefix is reserved to the project so every package on the listing carries the verified-publisher checkmark.
 
 ## Naming convention
 
@@ -28,7 +41,8 @@ The `.V{Major}` suffix is present **only when** the wrapped tool's CLI surface b
 |---|---|---|
 | Pinned | `Tamp.NetCli.V10` | `dotnet` CLI breaks across majors; consumers on .NET 10 stay on V10 indefinitely |
 | Pinned | `Tamp.Docker.V27` | Docker majors break wrapper code |
-| Unpinned | `Tamp.Yarn` (planned) | Yarn CLI is stable across majors |
+| Pinned | `Tamp.Yarn.V4` | Berry 4 broke from classic Yarn; future Berry 5 would be a sibling package |
+| Pinned | `Tamp.Vite.V5` | Vite 6 reworked the build pipeline → new major → sibling package |
 | Unpinned | `Tamp.Kubectl` (planned) | kubectl is deliberately backward-compatible |
 
 Decision rule: **does the new tool major break wrapper code?** If yes → new package. If no → keep the existing package and branch on the tool's reported version inside the wrapper.

@@ -9,6 +9,13 @@
 - [Module Catalog](Module-Catalog)
 - [Tamp.NetCli](Tamp-NetCli)
 - [Tamp.Docker](Tamp-Docker)
+- [Tamp.Yarn](Tamp-Yarn)
+- [Tamp.Turbo](Tamp-Turbo)
+- [Tamp.Vite](Tamp-Vite)
+- [Tamp.GraphQLCodegen](Tamp-GraphQLCodegen)
+- [Tamp.Playwright](Tamp-Playwright)
+- [Tamp.TruffleHog](Tamp-TruffleHog)
+- [Tamp.CodeQL](Tamp-CodeQL)
 
 **Tooling**
 - [Tooling Primitives](Tooling-Primitives)

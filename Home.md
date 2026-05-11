@@ -15,8 +15,11 @@ This wiki is the developer-facing reference. The [main README](https://github.co
 ## Modules
 
 - **[Module Catalog](Module-Catalog)** — overview of the `Tamp.*` package family + version-pin convention.
-  - [Tamp.NetCli.V8 / V9 / V10](Tamp-NetCli) — `dotnet` SDK CLI wrapper.
-  - [Tamp.Docker.V27](Tamp-Docker) — Docker 27 CLI wrapper, including `--password-stdin` for `Secret` passwords.
+  - **In the `tamp` repo**: [Tamp.NetCli.V8 / V9 / V10](Tamp-NetCli) — `dotnet` SDK CLI wrapper.
+  - **Containers / build**: [Tamp.Docker.V27](Tamp-Docker) (incl. compose + buildx).
+  - **JS toolchain**: [Tamp.Yarn.V4](Tamp-Yarn), [Tamp.Turbo.V2](Tamp-Turbo), [Tamp.Vite.V5](Tamp-Vite) (Vite + Vitest), [Tamp.GraphQLCodegen.V5](Tamp-GraphQLCodegen).
+  - **Testing**: [Tamp.Playwright.V1](Tamp-Playwright) — sharded e2e.
+  - **Security scanning**: [Tamp.TruffleHog.V3](Tamp-TruffleHog), [Tamp.CodeQL.V2](Tamp-CodeQL).
 
 ## Tooling primitives
 
