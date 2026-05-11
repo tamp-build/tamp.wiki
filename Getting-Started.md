@@ -65,12 +65,12 @@ class Build : TampBuild
     Configuration Configuration = IsLocalBuild ? Configuration.Debug : Configuration.Release;
 
     Target Compile => _ => _
-        .TopLevel()
         .Description("Restore + build the solution")
         .Executes(() => DotNet.Build(s => s
             .SetConfiguration(Configuration)));
 
     Target Default => _ => _
+        .Default()
         .DependsOn(nameof(Compile));
 }
 ```
@@ -80,7 +80,7 @@ That's a complete build script. Five elements doing the work:
 1. `class Build : TampBuild` — your build inherits the framework's entry point and statics.
 2. `Execute<Build>(args)` — the framework's `Main` shim. Reflects over your class, builds the target graph, parses args, dispatches.
 3. `[Parameter]` on `Configuration` — auto-bound from `--configuration <value>` on the CLI or the `CONFIGURATION` environment variable, with `IsLocalBuild ? Debug : Release` as the default.
-4. `Target` properties — declarative target definitions. `TopLevel()` marks `Compile` as a primary entry point (visible in `--list`); `Default` is the implicit fallback when no target is named.
+4. `Target` properties — declarative target definitions. Every target is top-level by default in 1.1.0+; mark internal helpers with `.Internal()`. `.Default()` on a target makes it the no-args entry point (replaces the legacy "literally-named-Default" convention, which still works as a fallback).
 5. `DotNet.Build(...)` — typed wrapper that returns a `CommandPlan` the runner dispatches.
 
 ## Step 4 — run it

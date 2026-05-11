@@ -107,7 +107,6 @@ Publish a `.nupkg` (or a glob of them) to a NuGet feed. Wrapper-symmetric across
 Secret NuGetApiKey = null!;
 
 Target Push => _ => _
-    .TopLevel()
     .DependsOn(nameof(Pack))
     .OnlyWhen(() => Git.Branch == "main")
     .Requires(() => NuGetApiKey != null)

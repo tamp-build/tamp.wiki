@@ -2,6 +2,8 @@
 
 Every first-party Tamp module currently shipping. The contract for each is the same: import the namespace, call a static method that returns a `CommandPlan`, hand it to the executor.
 
+> **1.2.0 surface note** — every wrapper in the table below ships both fluent `s => s.Set*()` configurers and object-init `new() { ... }` overloads. See [Module shape](#module-shape-what-youll-see-in-every-wrapper) below for the comparison.
+
 ## What's published
 
 | Package | Wraps | Reference |
@@ -59,18 +61,29 @@ Docker.Login(...)
 Docker.Push(...)
 ```
 
-Each verb takes an `Action<TSettings>` configurer and returns a `CommandPlan`:
+Each verb takes an `Action<TSettings>` configurer **or** an already-populated settings instance, and returns a `CommandPlan` (1.2.0+ — object-init overloads fanned out across every first-party wrapper):
 
 ```csharp
+// fluent — chains read top-to-bottom
 var plan = DotNet.Build(s => s
     .SetConfiguration(Configuration.Release)
     .SetNoRestore(true)
     .SetVerbosity(DotNetVerbosity.Minimal));
+
+// object-init — flatter, integrates with target-typed new()
+var plan = DotNet.Build(new()
+{
+    Configuration = Configuration.Release,
+    NoRestore = true,
+    Verbosity = DotNetVerbosity.Minimal,
+});
+
+// either way:
 // plan.Executable == "dotnet"
-// plan.Arguments == ["build", "--configuration", "Release", "--no-restore", "--verbosity", "minimal"]
+// plan.Arguments  == ["build", "--configuration", "Release", "--no-restore", "--verbosity", "minimal"]
 ```
 
-Settings classes are mutable while the configurer runs, then frozen into the returned `CommandPlan`. The runner takes care of dispatch.
+Both styles produce byte-identical `CommandPlan`s. Settings classes are mutable while the configurer runs, then frozen into the returned `CommandPlan`. The runner takes care of dispatch.
 
 ### When a wrapper takes a `Secret`
 

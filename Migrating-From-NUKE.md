@@ -43,11 +43,11 @@ See [Failure Handling](Failure-Handling) for the full decision matrix.
 
 NUKE: `DependsOn`, `DependentFor`, `Before`, `After`, `Triggers`, `TriggeredBy`. Tamp has the same except `DependentFor` (the inverse direction of `DependsOn`) — you can express the same thing by adding `DependsOn` on the receiving end, and we found this clearer in practice.
 
-### TopLevel vs Unlisted
+### Internal vs Unlisted
 
 NUKE: `Unlisted()` hides a target from `--list`.
 
-Tamp: **opposite default** — every target is visible until you mark *some* with `TopLevel()`, after which only the marked ones are listed. Both projects converge on the same effective behavior; the question is which is the explicit choice. Tamp opted for the positive marker because real builds usually have a small set of "top-level" targets and a long tail of internal helpers; the inversion reads better. (Hidden targets are still invokable by name in both projects — neither does hard restriction.)
+Tamp 1.1.0+: every target is top-level (listed) by default; mark internal helpers with `.Internal()`. Same shape as NUKE's `Unlisted()` — different name to avoid implying the target is unreachable. Hidden targets stay invokable by name and surface under `--list --all`. The pre-1.1.0 inverse `TopLevel()` marker is obsolete and a no-op; remove it during the upgrade.
 
 ### Components / mixins
 
@@ -82,7 +82,7 @@ NUKE uses Serilog. Tamp ships a minimal in-house `Logger` with `Trace/Debug/Info
 | `AssuredAfterFailure()` | same |
 | `ProceedAfterFailure()` | `FailureMode(FailureMode.Continue)` |
 | (no equivalent) | `OnFailureOf(nameof(X))` — catch handler |
-| `Unlisted()` | inverse: `TopLevel()` opt-in |
+| `Unlisted()` | `Internal()` (1.1.0+) — same shape, renamed to remove the "unreachable" implication |
 | `DotNetTasks.DotNetBuild(...)` | `DotNet.Build(...)` (different namespace per major: `Tamp.NetCli.V10`) |
 | `DockerTasks.DockerBuild(...)` | `Docker.Build(...)` (`Tamp.Docker.V27`) |
 | `RootDirectory` / `TemporaryDirectory` | same |
@@ -95,7 +95,7 @@ NUKE uses Serilog. Tamp ships a minimal in-house `Logger` with `Trace/Debug/Info
 4. **Targets.** Convert wrapper calls — `DotNetTasks.DotNetBuild` → `DotNet.Build`. Most flag setters keep identical names.
 5. **Parameter expressions.** `Requires(() => Solution)` becomes `Requires(() => Solution != null)`.
 6. **`nameof` for dep references.** Tamp's `DependsOn` takes target names; NUKE accepts both delegates and names. Use `nameof(OtherTarget)`.
-7. **`Unlisted` → not-marking-`TopLevel`.** Targets are visible by default in Tamp until you `.TopLevel()` some.
+7. **`Unlisted` → `Internal()`.** Targets are visible by default in Tamp 1.1.0+; mark helpers you don't want surfaced in `--list` with `.Internal()`. If you've migrated from a pre-1.1.0 Tamp build, strip the obsolete `.TopLevel()` calls — they're now no-ops.
 8. **Components.** If you used `Nuke.Components` interfaces, you'll inline those for now.
 9. **CI YAML.** If NUKE was generating your YAML, hand-write it. Tamp ships GitHub Actions / Azure DevOps / TeamCity vendor adapters but doesn't generate the workflow files themselves.
 

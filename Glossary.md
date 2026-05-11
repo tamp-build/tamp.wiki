@@ -38,13 +38,15 @@ Terminology used across the Tamp project. Cross-referenced with the page that ex
 
 **Triggers / TriggeredBy** — fan-out. If this target runs, the named targets also run (or vice versa).
 
-**TopLevel** — opt-in marker that a target is a primary entry point. Internal helpers (untagged) stay invokable but are hidden from `--list`.
+**Internal** — opt-in marker (1.1.0+) hiding a target from default `--list` output and IDE runner menus. The target stays invokable by name and surfaces under `--list --all`. Replaces the obsolete `TopLevel()` marker — every target is top-level by default now.
+
+**Default** — opt-in marker (1.1.0+) naming a target as the no-args entry point. One per build class; if none, the executor falls back to a property literally named `Default`, then `Ci`.
 
 ## Modules and wrappers
 
 **Module** — an independently-versioned NuGet package that wraps a single tool family. Examples: `Tamp.NetCli.V10`, `Tamp.Docker.V27`. Each has a single static class (`DotNet`, `Docker`) with one method per tool verb. ([Module Catalog](Module-Catalog))
 
-**Wrapper** — colloquial synonym for "the static class inside a module" — `DotNet.Build`, `Docker.Push`. Each wrapper method takes a fluent settings configurer and returns a `CommandPlan`.
+**Wrapper** — colloquial synonym for "the static class inside a module" — `DotNet.Build`, `Docker.Push`. Each wrapper method returns a `CommandPlan`. As of 1.2.0 every wrapper exposes both a fluent `Action<TSettings>` configurer overload and an object-init `TSettings` overload; both produce identical plans.
 
 **Tool** — a resolved tool reference: an executable path plus working directory. Returned by `[NuGetPackage]` attributes; also constructible by hand. `Tool.Plan(args)` produces a `CommandPlan` from a tool reference.
 

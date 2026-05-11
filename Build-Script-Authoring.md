@@ -13,22 +13,28 @@ class Build : TampBuild
     public static int Main(string[] args) => Execute<Build>(args);
 
     [Parameter] Configuration Configuration = IsLocalBuild ? Configuration.Debug : Configuration.Release;
+    [Solution] readonly Solution Solution = null!;
 
     AbsolutePath Artifacts => RootDirectory / "artifacts";
 
+    Target Clean => _ => _
+        .Executes(() => CleanArtifacts());        // 1.1.0+ helper: bin/obj/Artifacts wipe with self-evict guard
+
     Target Restore => _ => _
-        .Executes(() => DotNet.Restore());
+        .Internal()                               // 1.1.0+: hidden from --list / `tamp` no-args
+        .Executes(() => DotNet.Restore(s => s.SetProject(Solution.Path)));
 
     Target Compile => _ => _
         .DependsOn(nameof(Restore))
         .Executes(() => DotNet.Build(s => s.SetConfiguration(Configuration)));
 
     Target Pack => _ => _
-        .TopLevel()
         .DependsOn(nameof(Compile))
-        .Executes(() => DotNet.Pack(s => s.SetOutput(Artifacts)));
+        .Executes(() => DotNet.Pack(s => s.SetOutput(Artifacts)));   // top-level by default — no marker needed
 
-    Target Default => _ => _.DependsOn(nameof(Pack));
+    Target Default => _ => _                     // 1.1.0+: explicit default target marker
+        .Default()
+        .DependsOn(nameof(Pack));
 }
 ```
 
@@ -42,6 +48,47 @@ Five rules:
 
 That's the whole programming model. Everything below is the surface you can configure on each target.
 
+### Top-level is the default (1.1.0+)
+
+Every target you declare is **top-level by default** — visible in `--list`, runnable by name, surfaced in IDE runner menus. Mark internal helpers (Restore, intermediate fan-outs, glue targets) with `.Internal()`. The old `.TopLevel()` marker is obsolete; it's a no-op kept for source compatibility and removed in 2.0.
+
+| Decorator | Effect |
+|---|---|
+| _(none)_ | Default — target is top-level, surfaces in `--list`. |
+| `.Internal()` | Hide from default `--list`; still invokable by name and via `--list --all`. |
+| `.Default()` | Mark as the build's default target — runs when `tamp` is invoked with no args. Exactly one allowed per build class (otherwise the executor falls back to a target literally named `Default`, then `Ci`). |
+
+### CleanArtifacts() helper (1.1.0+)
+
+The bin/obj/Artifacts wipe used to be five lines of `GlobDirectories` boilerplate, and the build script's *own* output directory had to be excluded by hand or the running process self-evicted. `CleanArtifacts()` ships that pattern with the self-deletion guard built in — pass it an `AbsolutePath` to scope to a project, or call it with no args to clean every solution project.
+
+```csharp
+Target Clean => _ => _.Executes(() => CleanArtifacts());                   // every solution project + Artifacts
+Target Clean => _ => _.Executes(() => CleanArtifacts(RootDirectory / "src" / "MyLib"));  // single project
+```
+
+### Two authoring styles for wrapper calls (1.2.0+)
+
+Every wrapper verb exposes both a fluent configurer and an object-init overload. Both produce identical `CommandPlan`s — pick the one you prefer.
+
+```csharp
+// fluent — chains read top-to-bottom, easy to grep for "SetX"
+DotNet.Build(s => s
+    .SetProject(Solution.Path)
+    .SetConfiguration(Configuration)
+    .SetNoRestore(true));
+
+// object-init — flatter, integrates with target-typed `new()` in C# 9+
+DotNet.Build(new()
+{
+    Project = Solution.Path,
+    Configuration = Configuration,
+    NoRestore = true,
+});
+```
+
+Fluent stays canonical in docs and the `tamp init` template; object-init is available across every first-party wrapper and any sub-facade.
+
 ## The fluent surface
 
 Each method returns `ITargetDefinition` for chaining.
@@ -53,7 +100,9 @@ Each method returns `ITargetDefinition` for chaining.
 | `Phase(Phase)` | Group target by lifecycle: `Restore` / `Build` / `Test` / `Pack` / `Publish` / `Deploy` / `Custom`. |
 | `Description(string)` | Shown in `--list` output. |
 | `Tag(params string[])` | Free-form labels for grouping in summaries. |
-| `TopLevel()` | Mark as a primary entry point — visible in `--list` and IDE runner menus. Hidden internal targets stay invokable by name; the marker is signal, not gating. |
+| `Internal()` | Hide from default `--list` and the runner's IDE menus. Target stays invokable by name and via `--list --all`. **Replaces `.TopLevel()`** — every target is top-level by default in 1.1.0+. |
+| `Default()` | Mark as the build's default target (runs when invoked with no args). Mutually exclusive with `Internal()`. |
+| ~~`TopLevel()`~~ | **Obsolete in 1.1.0+, removed in 2.0.** No-op kept for source compatibility — top-level is the default. |
 
 ### Dependencies (four flavours)
 
@@ -142,11 +191,11 @@ Multiple `Executes` calls accumulate; they run in declaration order.
 
 ## Default and Ci shortcuts
 
-If invocation has no explicit target, the executor looks for one literally named `Default`, then `Ci`, in that order. A common shape:
+The executor resolves the default target in this order: explicit `.Default()` decorator → property literally named `Default` → property literally named `Ci`. A common shape:
 
 ```csharp
-Target Ci => _ => _.TopLevel().DependsOn(nameof(Pack));
-Target Default => _ => _.DependsOn(nameof(Compile));   // local-dev shortcut
+Target Ci => _ => _.DependsOn(nameof(Pack));                  // top-level by default
+Target Default => _ => _.Default().DependsOn(nameof(Compile)); // local-dev shortcut, explicit marker
 ```
 
 > **Naming caveat:** `Ci` is a property name on user build classes. Tamp's static `TampBuild.CiHost` (the typed CI vendor adapter) deliberately uses a different name to avoid collision.
