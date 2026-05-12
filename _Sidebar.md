@@ -37,6 +37,7 @@
 **Reference**
 - [FAQ](FAQ)
 - [Glossary](Glossary)
+- [Pitfalls](Pitfalls)
 
 **Project**
 - [Repository ↗](https://github.com/tamp-build/tamp)

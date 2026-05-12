@@ -200,6 +200,55 @@ Target Default => _ => _.Default().DependsOn(nameof(Compile)); // local-dev shor
 
 > **Naming caveat:** `Ci` is a property name on user build classes. Tamp's static `TampBuild.CiHost` (the typed CI vendor adapter) deliberately uses a different name to avoid collision.
 
+## Common idioms
+
+Patterns that come up often enough to memorize but aren't load-bearing framework API — write inline, don't reach for a helper.
+
+### Image tag from SemVer + git sha
+
+```csharp
+[GitRepository] readonly GitRepository Git = null!;
+// + a Tool/Parameter source of GitVersion's SemVer per your project
+
+string ImageTag => $"{GitVersion.SemVer}-{Git.Commit[..7]}";
+
+Target DockerBuildBackend => _ => _
+    .Executes(() => Docker.Build(s => s
+        .SetContext(RootDirectory)
+        .AddTag($"holdfast-backend:{ImageTag}")));
+```
+
+One line of string interpolation. Don't reach for a `TampBuild.ImageTag(...)` helper — different projects want different shapes (`v{semver}+{sha}`, `{branch}-{sha}-{date}`, etc.) and the inline form is already self-documenting. (HoldFast asked for a blessed helper during the 1.2.0 trial; we kept it as a doc pattern instead — recorded in this section for the record.)
+
+### Fan-out target
+
+```csharp
+Target Ci => _ => _
+    .Default()
+    .DependsOn(Test, Publish, FrontendBuild, DockerBuildBackend);
+```
+
+The varargs `DependsOn(Target t1, Target t2, params Target[] more)` overload (1.3.0+) takes bare identifiers. Names are resolved by the framework via the same property reflection that registers the targets.
+
+For 1 dep: the single-arg `DependsOn(Restore)` shape (CallerArgumentExpression captures the name). Both forms compose with chained `.DependsOn(X).DependsOn(Y)` if you prefer that style. All three produce identical specs.
+
+### Post-deploy smoke probe
+
+```csharp
+using Tamp.Http;
+
+Target SmokeQa => _ => _
+    .DependsOn(DeployQa)
+    .Executes(async () =>
+        await HttpProbe.WaitForHealthy(
+            url: "https://qa.example.com/health/live",
+            timeout: TimeSpan.FromMinutes(2)));
+```
+
+`HttpProbe.WaitForHealthy` (in [`Tamp.Http`](https://github.com/tamp-build/tamp-http) 0.1.1+) polls a URL on a 2-second cadence until `IsSuccessStatusCode` or your custom predicate returns true. Treats connection errors and per-request timeouts as transient. Throws `TimeoutException` on budget exhaustion with the last observed status, attempt count, and last transport error in the message.
+
+Override defaults via optional params: `interval`, `headers` (for auth'd health endpoints), `isHealthy` (async predicate for body-content checks like rejecting `200 OK` with `"status":"degraded"`), `HttpClient` (for self-signed certs or shared client reuse), `CancellationToken`. See the [Tamp.Http README](https://github.com/tamp-build/tamp-http#post-deploy-health-probe-011) for the parameterized example.
+
 ## Multi-target invocation
 
 ```bash

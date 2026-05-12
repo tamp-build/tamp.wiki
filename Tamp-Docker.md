@@ -91,6 +91,19 @@ Settings (`DockerLegacyBuildSettings`): same shape as the old 0.2.0 `Docker.Buil
 
 **Migration from 0.2.0**: compile errors point you at the right path. Most calls keep working as `Docker.Build`; `SetQuiet` / single-value `SetPlatform` / single-value `SetOutputType` need either `LegacyBuild` or the buildx-collection equivalents (`AddPlatform`, `AddOutput`).
 
+### Migration warnings to expect
+
+BuildKit runs lint checks the legacy builder didn't. The most common one users hit on migration:
+
+```
+SecretsUsedInArgOrEnv: Do not use ARG or ENV instructions for sensitive data
+  (ARG "REACT_APP_AUTH_MODE") (line 58)
+SecretsUsedInArgOrEnv: Do not use ARG or ENV instructions for sensitive data
+  (ENV "REACT_APP_AUTH_MODE") (line 65)
+```
+
+The check triggers on the **name**, not the value — any `ARG`/`ENV` named with `SECRET`, `PASSWORD`, `KEY`, `AUTH`, `TOKEN` lights it up, even if the value is a non-secret UI flag like `REACT_APP_AUTH_MODE`. Three options: rename the ARG to dodge the heuristic, use `RUN --mount=type=secret` if the value really is a secret, or accept the informational warning (BuildKit doesn't fail the build on lint warnings by default). Full discussion in [Pitfalls → Buildx migration warnings](Pitfalls#buildx-migration-warnings-informational).
+
 ## Docker.Tag
 
 ```csharp
@@ -114,6 +127,75 @@ Docker.Push(s => s
 ```
 
 Settings: `Image` (required), `AllTags`, `Quiet`, `DisableContentTrust`, `Platform`.
+
+### Multi-tag push in one shot
+
+Two equivalent shapes:
+
+**a) Tag the same image twice, then push `--all-tags`:**
+
+```csharp
+Target PushBoth => _ => _.Executes(() => new[] {
+    Docker.Tag(s => s.SetSource("backend:latest").SetTarget($"registry/backend:{Sha}")),
+    Docker.Tag(s => s.SetSource("backend:latest").SetTarget("registry/backend:lab-latest")),
+    Docker.Push(s => s.SetImage("registry/backend").SetAllTags(true)),
+});
+```
+
+**b) Buildx-time multi-tag-push (single layer build, multi-platform):**
+
+```csharp
+Target BuildAndPush => _ => _.Executes(() =>
+    Docker.Build(s => s                          // routes to buildx
+        .SetContext(".")
+        .AddTag($"registry/backend:{Sha}")
+        .AddTag("registry/backend:lab-latest")
+        .AddPlatform("linux/amd64")
+        .AddPlatform("linux/arm64")
+        .SetPush(true)));                        // push happens at build time
+```
+
+Shape (b) is preferred when you're already building — saves one round-trip and avoids the intermediate retag.
+
+### Pushing to an insecure (plain-HTTP) registry
+
+This is **not a wrapper flag** — `docker push` doesn't have an `--insecure` mode. Insecure-registry trust is configured at the Docker **daemon** level, once:
+
+```json
+// /etc/docker/daemon.json
+{ "insecure-registries": ["localhost:32000", "registry.lab.local:5000"] }
+```
+
+For buildx, configure the builder instance:
+
+```bash
+docker buildx create --use --driver-opt 'network=host' --buildkitd-flags '--allow-insecure-entitlement network.host' my-builder
+```
+
+Once the daemon (or buildx builder) trusts the registry, `Docker.Push` against `localhost:32000/myapp:tag` Just Works — no wrapper-side flag. Common case: in-cluster MicroK8s registry, lab harbors, ephemeral test registries.
+
+### Credential handling for private registries
+
+The canonical pattern is `Docker.Login` first (typed `Secret` password, fed via `--password-stdin`, registered with the redaction table), then `Docker.Push`:
+
+```csharp
+[Secret("Registry password", EnvironmentVariable = "DOCKER_PASSWORD")]
+readonly Secret RegistryPassword = null!;
+
+Target RegistryLogin => _ => _.Executes(() =>
+    Docker.Login(s => s
+        .SetServer("registry.example.com")
+        .SetUsername("ci")
+        .SetPassword(RegistryPassword)));
+
+Target Push => _ => _
+    .DependsOn(RegistryLogin)
+    .Executes(() => Docker.Push(s => s.SetImage("registry.example.com/myapp:1.2.3")));
+```
+
+The password never appears on the command line, never in the process table, and any echo in logs is redacted by the runner. `Docker.Login` returns a `CommandPlan` like every other verb — the executor handles the stdin feed.
+
+For environments where `docker login` has already established credentials (e.g., ARC runner with mounted Docker config, or `docker-credential-helper` configured), no login call is needed — `Docker.Push` consults `~/.docker/config.json` automatically. The wrapper doesn't fight that path.
 
 ## Docker.Pull
 
