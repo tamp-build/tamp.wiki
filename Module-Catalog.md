@@ -110,6 +110,47 @@ Several common adopter scenarios pair specific satellites together. Pick the fam
 - **Helm-deployed cluster app**: `Tamp.Docker.V27` (image) + `Tamp.Helm.V3` (chart) + `Tamp.GitHubCli.V2` (release).
 - **Compliance-aware ship**: any stack + `Tamp.Syft` (SBOM) + `Tamp.Grype` (CVE gate) + `Tamp.TruffleHog.V3` (secrets) + `Tamp.CodeQL.V2` (SAST).
 
+## How satellites depend on `Tamp.Core`
+
+Every satellite declares a `Tamp.Core` dependency in its `.nuspec` (driven by `Directory.Packages.props`). The dependency is **a minimum, not a pin** — NuGet's `PackageReference` semantics interpret `Version="1.6.0"` as `>= 1.6.0`, not `== 1.6.0`.
+
+```xml
+<!-- Inside a satellite's Directory.Packages.props: -->
+<PackageVersion Include="Tamp.Core" Version="1.6.0" />
+```
+
+When an adopter has Tamp.Core **1.6.5** and pulls in a satellite that declared **1.6.0**, NuGet resolves 1.6.5 — the satellite gets the newer Core transparently. **No satellite re-publish is needed when Tamp.Core ships a minor or patch.**
+
+### When does a satellite *actually* need to bump its `Tamp.Core` minimum?
+
+| Scenario | Bump? |
+|---|---|
+| Tamp.Core ships a patch (1.6.0 → 1.6.1) | **No.** Existing `>= 1.6.0` dep is satisfied. |
+| Tamp.Core ships a minor (1.6.x → 1.7.0) | **No.** Same reason. |
+| Satellite wants to *use* new Core API (a new method, new analyzer) | **Yes.** Bump min to the version that introduced it. |
+| Satellite gets tripped by a new analyzer rule | **Yes**, after fixing the violation. |
+| Tamp.Core ships a major (1.x → 2.x) | **Yes** — breaking by SemVer. Sweep is expected. |
+
+### Why this matters — and what changed in 1.6.0
+
+Pre-1.6.0, a class of forced satellite-sweep DID exist: any satellite needing `Secret.Reveal()` had to be added to `Tamp.Core/AssemblyInfo.cs`'s `[InternalsVisibleTo]` list, which forced a Tamp.Core minor bump *and* a satellite-side min-version bump. Across an onboarding wave that was a per-satellite sweep just to ship credential handling.
+
+Tamp.Core **1.6.0** retired this via the [TAMP004 analyzer](Tamp-Analyzers#tamp004). `Secret.Reveal()` is now public, gated by the analyzer instead of by IVT. Net-new satellites no longer require *any* Tamp.Core change to handle secrets — they just call `Reveal()` from inside their `*Settings` classes (the TAMP004-approved context). Satellite-sweep-per-Core-bump is the failure mode we eliminated.
+
+### NuGet range syntax (for reference)
+
+If you want tighter intent than the default min-version semantics, NuGet supports the full SemVer range syntax:
+
+| Syntax | Means | npm equivalent |
+|---|---|---|
+| `Version="1.6.0"` | `>= 1.6.0` (NuGet default) | `^1.6.0` (close enough) |
+| `Version="[1.6.0]"` | exactly `1.6.0` | `1.6.0` |
+| `Version="[1.6.0,2.0.0)"` | any 1.x `>= 1.6.0` | `^1.6.0` precisely |
+| `Version="1.6.*"` | floating — picks highest 1.6.x at restore | `~1.6.0` |
+| `Version="1.*"` | floating — picks highest 1.x at restore | `^1.0.0` |
+
+Tamp's first-party satellites stay on the bare `1.6.0` form. It's already min-version semantics, and tighter pinning is an adopter choice (build script reproducibility) rather than something the satellite should impose.
+
 ## Naming convention
 
 ```

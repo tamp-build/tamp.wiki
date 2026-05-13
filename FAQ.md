@@ -30,6 +30,16 @@ Because the .NET ecosystem went two ways. NUKE ships a bare command (`nuke ci`);
 
 Pre-1.0. The functional surface is real — over a thousand tests across all supported TFMs cover it — but breaking changes are still possible between minor versions in the `0.x` line. Once the v0 walking skeleton is dogfooded against a real consumer build (HoldFast pipeline) and Microsoft confirms the `Tamp.*` prefix reservation, we cut a `0.1.0` and the API stabilizes.
 
+## When Tamp.Core ships a new minor, do all 40+ satellites need to re-publish?
+
+**No.** NuGet's `PackageReference` semantics interpret `Version="1.6.0"` as **`>= 1.6.0`**, not `== 1.6.0`. A satellite shipping its nupkg with `Tamp.Core` declared at `1.6.0` works fine against an adopter who has Tamp.Core `1.6.5` or `1.7.0` — the higher version wins at restore.
+
+Satellites only need to bump their minimum when they want to *use* new Core API or when a new Roslyn analyzer rule starts catching code that previously compiled. A bare Core minor that doesn't add surface the satellite consumes is invisible to the satellite.
+
+Pre-1.6.0 this was less true — satellites handling `Secret` values needed an `[InternalsVisibleTo]` entry in `Tamp.Core/AssemblyInfo.cs`, which forced a Core minor bump *and* a satellite-side min-version bump. **Tamp.Core 1.6.0 retired that pattern** by making `Secret.Reveal()` public + analyzer-gated via [TAMP004](Tamp-Analyzers#tamp004). The forced-sweep class is gone.
+
+See the [Module Catalog → How satellites depend on Tamp.Core](Module-Catalog#how-satellites-depend-on-tampcore) for the full table including NuGet's npm-style range syntax (`[1.6.0,2.0.0)`, `1.6.*`, etc.) if you want to express tighter intent than bare min-version.
+
 ## How does Tamp handle secrets?
 
 The `[Secret]` attribute and `Secret` type are the canonical mechanisms. The framework redacts registered values from any output that flows through the executor's logger, including child-process stdout/stderr. Wrappers that take secrets emit them via stdin (`docker login --password-stdin`) where the underlying tool supports it, keeping the value out of the OS process table. See [Parameter & Secret Injection](Parameter-And-Secret-Injection) for the full mechanism.
