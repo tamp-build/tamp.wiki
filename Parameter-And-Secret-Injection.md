@@ -18,9 +18,42 @@ string Environment = "development";
 
 ### Resolution order
 
-1. **Command-line argument** wins. By default the property name maps to a kebab-case flag — `Configuration` → `--configuration <value>`. Both space-separated (`--configuration Release`) and `=` (`--configuration=Release`) forms work. Bare flags (`--quiet`) are treated as `true`.
-2. **Environment variable** if the CLI didn't supply one. Default mapping is UPPER_SNAKE_CASE — `Configuration` → `CONFIGURATION`. Override via `EnvironmentVariable = "..."`.
+1. **Command-line argument** wins. By default the member name maps to a **kebab-case** flag.
+2. **Environment variable** if the CLI didn't supply one. Default mapping is **UPPER_SNAKE_CASE**. Override via `EnvironmentVariable = "..."`.
 3. **Property default** — whatever you assigned in the declaration.
+
+### Name → CLI flag → env var mapping (case rules)
+
+The binder converts PascalCase / camelCase member names to kebab-case for CLI flags and UPPER_SNAKE_CASE for environment variables. **Flag matching is case-sensitive** — only the canonical kebab-case form binds.
+
+| Member declaration | CLI flag | Env variable |
+|---|---|---|
+| `Configuration` | `--configuration` | `CONFIGURATION` |
+| `MaxParallelism` | `--max-parallelism` | `MAX_PARALLELISM` |
+| `DeployEnvironment` | `--deploy-environment` | `DEPLOY_ENVIRONMENT` |
+| `RegistryUrl` | `--registry-url` | `REGISTRY_URL` |
+| `IPv6Enabled` | `--i-pv6-enabled` | `I_PV6_ENABLED` |
+| `awsRegion` (camelCase) | `--aws-region` | `AWS_REGION` |
+
+**Single-word names lose no information** — `Configuration` becomes `--configuration` (lower-cased, no separator inserted). Multi-word names get hyphens (CLI) or underscores (env) at every camelCase boundary.
+
+**Case-sensitivity gotchas to know:**
+
+- `--registry foo` ✅ binds `Registry` (canonical kebab-case lowercased)
+- `--Registry foo` ❌ does NOT bind — the CLI parser is case-sensitive and `--Registry` doesn't match the registered flag name `registry`
+- `--CONFIGURATION foo` ❌ does NOT bind for the same reason — only the kebab-case form is registered
+- Environment variables on Windows: `Set CONFIGURATION=Release` (Windows env-vars are case-insensitive at lookup time, but the binder only checks the UPPER_SNAKE_CASE form via `Environment.GetEnvironmentVariable`)
+
+If you want a different CLI shape — short flag, all-lowercase, etc. — override:
+
+```csharp
+[Parameter(Name = "env", EnvironmentVariable = "DEPLOY_ENV")]
+string Environment = "dev";
+// Now: --env prod  AND  DEPLOY_ENV=prod
+//      --environment prod  ❌ does NOT bind (the override replaces the default)
+```
+
+Both space-separated (`--configuration Release`) and `=`-joined (`--configuration=Release`) forms work. Bare flags (`--quiet`) bind to `true`.
 
 ### Type conversion
 

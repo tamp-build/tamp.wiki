@@ -34,6 +34,7 @@ Every first-party Tamp module currently shipping. The contract for each is the s
 | [`Tamp.Docker.V27`](Tamp-Docker) | Docker 27.x CLI. **0.3.0:** `Docker.Build` routes to BuildKit (`docker buildx build`); pre-BuildKit builder available as `Docker.LegacyBuild`. `tag`, `push`, `pull`, full `compose` + `buildx` sub-facades. | [reference](Tamp-Docker) |
 | `Tamp.Testcontainers.V4` | Diagnostic library for testcontainers-dotnet pipelines. Probes Docker capability + sibling-container restrictions for CI gating. | [`tamp-testcontainers`](https://github.com/tamp-build/tamp-testcontainers) |
 | `Tamp.AdjacentContainer` | Fixture-side dual-mode container acquisition — adjacent sidecar via env var, local Testcontainers spawn as fallback. Postgres / Azurite / Service Bus emulator. | [`tamp-adjacent-container`](https://github.com/tamp-build/tamp-adjacent-container) |
+| `Tamp.AdjacentContainer.Provisioning` | CI-side companion to `Tamp.AdjacentContainer`. Generates deterministic `docker-compose.yml` for sidecars + emits the env-var contract `Tamp.AdjacentContainer` reads. Pairs with `Tamp.Docker.V27.Docker.Compose.Up/Down` for lifecycle. | [`tamp-adjacent-container-provisioning`](https://github.com/tamp-build/tamp-adjacent-container-provisioning) |
 | `Tamp.Helm.V3` | Helm v3 CLI — Upgrade, Template, Lint, Package, Push | [`tamp-helm`](https://github.com/tamp-build/tamp-helm) |
 | `Tamp.Sccache` | mozilla/sccache shared compile cache — transparent `RUSTC_WRAPPER`. Backends: local, S3, Azure Blob, GCS, Redis, memcached, GitHub Actions cache. | [`tamp-sccache`](https://github.com/tamp-build/tamp-sccache) |
 
@@ -74,6 +75,7 @@ End-to-end: Rust core → Tauri bundle → MSIX package → signed → Partner C
 | `Tamp.AdoGit` | PAT-injected git for Azure DevOps — bakes `-c http.extraHeader=…` into every fetch/push/clone | [`tamp-ado-git`](https://github.com/tamp-build/tamp-ado-git) |
 | `Tamp.AdoRest.V7` | Azure DevOps REST API 7.1 — typed surface for PRs, builds, service endpoints, environments, agent pools, branch policies; PAT typed as `Secret` | [`tamp-ado-rest`](https://github.com/tamp-build/tamp-ado-rest) |
 | `Tamp.AdoServiceConnection.V1` | End-to-end ADO WIF (Workload Identity Federation) service connection creation — orchestrates `az` + ADO REST | [`tamp-ado-service-connection`](https://github.com/tamp-build/tamp-ado-service-connection) |
+| `Tamp.YouTrack` | Typed YouTrack REST client. Issues create / update / search / set-state. Bearer auth via `Secret`-typed permanent token. Built on `Tamp.Http`. | [`tamp-youtrack`](https://github.com/tamp-build/tamp-youtrack) |
 
 ## Supply-chain security
 

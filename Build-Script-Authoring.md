@@ -43,8 +43,8 @@ Five rules:
 1. The class derives from `TampBuild`.
 2. `Main` calls `Execute<T>(args)` — the framework's reflective entry.
 3. Targets are `Target`-typed properties whose value is a `_ => _.X().Y().Z()` lambda.
-4. `[Parameter]` properties get auto-bound from CLI args, environment variables, or their declared default.
-5. Computed paths and helpers are normal C# members.
+4. `[Parameter]` properties get auto-bound from CLI args, environment variables, or their declared default. **Member-name → flag-name mapping is `PascalCase` → `kebab-case`** (e.g. `Configuration` → `--configuration`, `MaxParallelism` → `--max-parallelism`). The CLI parser is **case-sensitive** — only the kebab-case form binds (`--Registry` won't match `Registry`). Override via `[Parameter(Name = "...")]`. Full rules: [Parameter & Secret Injection — name → flag → env mapping](Parameter-And-Secret-Injection#name--cli-flag--env-var-mapping-case-rules).
+5. Computed paths and helpers are normal C# members. `[Parameter]` works on both properties and fields (including `readonly` fields — the canonical Tamp build script idiom is `[Parameter] readonly string Configuration;`).
 
 That's the whole programming model. Everything below is the surface you can configure on each target.
 
