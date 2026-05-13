@@ -3,33 +3,112 @@
 Every first-party Tamp module currently shipping. The contract for each is the same: import the namespace, call a static method that returns a `CommandPlan`, hand it to the executor.
 
 > **1.2.0 surface note** — every wrapper in the table below ships both fluent `s => s.Set*()` configurers and object-init `new() { ... }` overloads. See [Module shape](#module-shape-what-youll-see-in-every-wrapper) below for the comparison.
+>
+> **1.6.0 surface note** — `Secret.Reveal()` is now `public`, gated by the [TAMP004 analyzer](Tamp-Analyzers#tamp004) instead of per-satellite `[InternalsVisibleTo]` entries. Net-new satellites no longer require a Tamp.Core bump just to handle a service-principal secret or cert password.
 
-## What's published
+## Framework + global tool
 
 | Package | Wraps | Reference |
 |---|---|---|
-| `Tamp.Core` | the framework itself | (you already have it) |
-| `Tamp.Cli` | the global tool, bare-command flavor (`tamp`) | (you already have it) |
-| `dotnet-tamp` | the global tool, dotnet-verb flavor (`dotnet tamp`) | (you already have it) |
-| [`Tamp.NetCli.V8`](Tamp-NetCli) | .NET 8 SDK CLI (`dotnet build`, `test`, `pack`, `publish`, `restore`, `clean`, `format`) — 1.0.9+ adds solution-mode TRX auto-disambiguation | [reference](Tamp-NetCli) |
+| `Tamp.Core` | The framework itself. Ships the analyzer family (TAMP001–TAMP004) bundled at `analyzers/dotnet/cs/`. | [analyzers](Tamp-Analyzers) |
+| `Tamp.Cli` | The global tool, bare-command flavor (`tamp`) | — |
+| `dotnet-tamp` | The global tool, dotnet-verb flavor (`dotnet tamp`) | — |
+
+## .NET toolchain
+
+| Package | Wraps | Reference |
+|---|---|---|
+| [`Tamp.NetCli.V8`](Tamp-NetCli) | .NET 8 SDK CLI (`dotnet build / test / pack / publish / restore / clean / format`) — 1.0.9+ adds solution-mode TRX auto-disambiguation | [reference](Tamp-NetCli) |
 | [`Tamp.NetCli.V9`](Tamp-NetCli) | .NET 9 SDK CLI | [reference](Tamp-NetCli) |
 | [`Tamp.NetCli.V10`](Tamp-NetCli) | .NET 10 SDK CLI | [reference](Tamp-NetCli) |
-| `Tamp.DotNetCoverage.V18` | `dotnet-coverage` collector and merge | satellite-style in `tamp` core repo |
-| [`Tamp.Docker.V27`](Tamp-Docker) | Docker 27.x CLI. **0.3.0 (breaking):** `Docker.Build` now routes to BuildKit (`docker buildx build`); pre-BuildKit builder available as `Docker.LegacyBuild`. Also `tag`, `push`, `pull`, full `compose` + `buildx` sub-facades. | [reference](Tamp-Docker) |
-| `Tamp.SonarScanner.V10` / `Tamp.SonarScannerCli.V6` | SonarScanner for .NET 10 + the standalone CLI | [`tamp-sonar`](https://github.com/tamp-build/tamp-sonar) |
-| `Tamp.EFCore.V8` / `V9` / `V10` | EF Core `dotnet ef` migrations per major | [`tamp-ef`](https://github.com/tamp-build/tamp-ef) |
+| `Tamp.DotNetCoverage.V18` | `dotnet-coverage` collector and merge | inside `tamp` core repo |
+| `Tamp.Coverlet.V6` | Coverlet 6 config-builder — type-safe Format / Include / Exclude / UseSourceLink for `dotnet test --collect "XPlat Code Coverage"` | [`tamp-coverlet`](https://github.com/tamp-build/tamp-coverlet) |
+| `Tamp.ReportGenerator.V5` | ReportGenerator — coverage HTML / badge / markdown | [`tamp-reportgenerator`](https://github.com/tamp-build/tamp-reportgenerator) |
+| `Tamp.EFCore.V8` / `V9` / `V10` | EF Core `dotnet ef` migrations per major. V10 includes `MigrationFanout` for multi-target rollouts. | [`tamp-ef`](https://github.com/tamp-build/tamp-ef) |
 | `Tamp.GitVersion.V6` | GitVersion 6 — SemVer from git history | [`tamp-gitversion`](https://github.com/tamp-build/tamp-gitversion) |
-| `Tamp.ReportGenerator.V5` | ReportGenerator — coverage HTML/badge/markdown | [`tamp-reportgenerator`](https://github.com/tamp-build/tamp-reportgenerator) |
-| `Tamp.GitHubCli.V2` | `gh` CLI (release, pr, issue, api, repo, auth) | [`tamp-gh`](https://github.com/tamp-build/tamp-gh) |
-| [`Tamp.Yarn.V4`](Tamp-Yarn) | Yarn Berry 4 (install, run, workspaces, npm publish) | [reference](Tamp-Yarn) |
+
+## Containers + build
+
+| Package | Wraps | Reference |
+|---|---|---|
+| [`Tamp.Docker.V27`](Tamp-Docker) | Docker 27.x CLI. **0.3.0:** `Docker.Build` routes to BuildKit (`docker buildx build`); pre-BuildKit builder available as `Docker.LegacyBuild`. `tag`, `push`, `pull`, full `compose` + `buildx` sub-facades. | [reference](Tamp-Docker) |
+| `Tamp.Testcontainers.V4` | Diagnostic library for testcontainers-dotnet pipelines. Probes Docker capability + sibling-container restrictions for CI gating. | [`tamp-testcontainers`](https://github.com/tamp-build/tamp-testcontainers) |
+| `Tamp.AdjacentContainer` | Fixture-side dual-mode container acquisition — adjacent sidecar via env var, local Testcontainers spawn as fallback. Postgres / Azurite / Service Bus emulator. | [`tamp-adjacent-container`](https://github.com/tamp-build/tamp-adjacent-container) |
+| `Tamp.Helm.V3` | Helm v3 CLI — Upgrade, Template, Lint, Package, Push | [`tamp-helm`](https://github.com/tamp-build/tamp-helm) |
+| `Tamp.Sccache` | mozilla/sccache shared compile cache — transparent `RUSTC_WRAPPER`. Backends: local, S3, Azure Blob, GCS, Redis, memcached, GitHub Actions cache. | [`tamp-sccache`](https://github.com/tamp-build/tamp-sccache) |
+
+## JavaScript / TypeScript toolchain
+
+| Package | Wraps | Reference |
+|---|---|---|
+| [`Tamp.Yarn.V4`](Tamp-Yarn) | Yarn Berry 4 (`install`, `run`, workspaces, `npm publish`) | [reference](Tamp-Yarn) |
+| `Tamp.Npm.V10` | npm 10+ CLI — sibling to Tamp.Yarn.V4 | [`tamp-npm`](https://github.com/tamp-build/tamp-npm) |
 | [`Tamp.Turbo.V2`](Tamp-Turbo) | Turborepo 2 (`run`, `prune --docker`, `ls`, `info`, `daemon`) | [reference](Tamp-Turbo) |
-| [`Tamp.Vite.V5`](Tamp-Vite) | Vite 5 (`dev`, `build`, `preview`, `optimize`) AND Vitest 1 (`run`, `watch`, `related`, `bench`, `typecheck`) | [reference](Tamp-Vite) |
+| [`Tamp.Vite.V5`](Tamp-Vite) | Vite 5 (`dev`, `build`, `preview`, `optimize`) **and** Vitest 1 (`run`, `watch`, `related`, `bench`, `typecheck`) | [reference](Tamp-Vite) |
 | [`Tamp.GraphQLCodegen.V5`](Tamp-GraphQLCodegen) | `graphql-code-generator` 5 (`generate`, `init`, `--watch`, `--require`) | [reference](Tamp-GraphQLCodegen) |
 | [`Tamp.Playwright.V1`](Tamp-Playwright) | Playwright 1 (test, install, codegen, show-report, merge-reports, sharding) | [reference](Tamp-Playwright) |
-| [`Tamp.TruffleHog.V3`](Tamp-TruffleHog) | TruffleHog 3 (git, github, filesystem, docker; PAT typed as Secret) | [reference](Tamp-TruffleHog) |
-| [`Tamp.CodeQL.V2`](Tamp-CodeQL) | CodeQL 2 (database, github upload-results, resolve, pack, query; PAT via stdin) | [reference](Tamp-CodeQL) |
+
+## Rust + desktop ship chain (Microsoft Store)
+
+End-to-end: Rust core → Tauri bundle → MSIX package → signed → Partner Center submission. Each step a typed Tamp target.
+
+| Package | Wraps | Reference |
+|---|---|---|
+| `Tamp.Cargo` | `cargo` CLI — build, test, check, clippy, fmt, run, bench, doc, update | [`tamp-cargo`](https://github.com/tamp-build/tamp-cargo) |
+| `Tamp.Tauri.V2` | Tauri 2.x CLI + the load-bearing `Tauri.ExternalBinPath` helper for the sidecar `binaries/<name>-<target-triple>[.exe]` contract | [`tamp-tauri`](https://github.com/tamp-build/tamp-tauri) |
+| `Tamp.Msix` | Windows MSIX toolchain (`makeappx` + `signtool`) plus `Msix.SetAppxManifestVersion` for 3-part-SemVer-to-4-part-MSIX normalization | [`tamp-msix`](https://github.com/tamp-build/tamp-msix) |
+| `Tamp.MicrosoftStoreCli` | Microsoft Store Developer CLI (msstore-cli) — Partner Center auth + Publish + Submission lifecycle + Flights + Rollout. Replaces the manual Partner Center web-UI submission. | [`tamp-msstore-cli`](https://github.com/tamp-build/tamp-msstore-cli) |
+
+## Azure + ADO ops
+
+| Package | Wraps | Reference |
+|---|---|---|
+| `Tamp.AzureCli.V2` | `az` 2.x — full subscription/resource/identity surface; access tokens typed as `Secret` | [`tamp-azure-cli`](https://github.com/tamp-build/tamp-azure-cli) |
+| `Tamp.Bicep` | Bicep CLI (`build`, `lint`, `format`, `version`) plus `az deployment group create` via the unified facade | [`tamp-bicep`](https://github.com/tamp-build/tamp-bicep) |
+| `Tamp.AzureAppService` | App Service slot orchestration + lifecycle (`webapp deployment slot swap / list / create / delete`) | [`tamp-azure-app-service`](https://github.com/tamp-build/tamp-azure-app-service) |
+| `Tamp.Kudu` | Azure App Service Kudu REST + adjacent Management API endpoints (vfs, command, config references) | [`tamp-kudu`](https://github.com/tamp-build/tamp-kudu) |
+| `Tamp.PostgresFlex` | Azure Database for PostgreSQL Flexible Server admin — lifecycle, firewall, parameters | [`tamp-postgres-flex`](https://github.com/tamp-build/tamp-postgres-flex) |
+| `Tamp.AzureFunctionsCoreTools.V4` | Azure Functions Core Tools (`func`) 4.x — publish, log streaming, settings sync; access token typed as `Secret` via stdin | [`tamp-azure-functions-core-tools`](https://github.com/tamp-build/tamp-azure-functions-core-tools) |
+| `Tamp.AzureStaticWebApps.V2` | `@azure/static-web-apps-cli` (swa) — Azure SWA deploy CLI | [`tamp-azure-static-web-apps`](https://github.com/tamp-build/tamp-azure-static-web-apps) |
+| `Tamp.ServiceBus.V7` / `V8` | Azure Service Bus admin CRUD + topology convergence helper | [`tamp-servicebus`](https://github.com/tamp-build/tamp-servicebus) |
+| `Tamp.AdoGit` | PAT-injected git for Azure DevOps — bakes `-c http.extraHeader=…` into every fetch/push/clone | [`tamp-ado-git`](https://github.com/tamp-build/tamp-ado-git) |
+| `Tamp.AdoRest.V7` | Azure DevOps REST API 7.1 — typed surface for PRs, builds, service endpoints, environments, agent pools, branch policies; PAT typed as `Secret` | [`tamp-ado-rest`](https://github.com/tamp-build/tamp-ado-rest) |
+| `Tamp.AdoServiceConnection.V1` | End-to-end ADO WIF (Workload Identity Federation) service connection creation — orchestrates `az` + ADO REST | [`tamp-ado-service-connection`](https://github.com/tamp-build/tamp-ado-service-connection) |
+
+## Supply-chain security
+
+One focused tool per axis. No overlap.
+
+| Package | Wraps | Concern | Reference |
+|---|---|---|---|
+| [`Tamp.TruffleHog.V3`](Tamp-TruffleHog) | TruffleHog 3 (git, github, filesystem, docker; PAT typed as Secret) | leaked secrets in source / git history | [reference](Tamp-TruffleHog) |
+| [`Tamp.CodeQL.V2`](Tamp-CodeQL) | CodeQL 2 (database, github upload-results, resolve, pack, query; PAT via stdin) | code-pattern vulns (SQLi, XSS, taint) | [reference](Tamp-CodeQL) |
+| `Tamp.Syft` | anchore/syft — SBOM (CycloneDX / SPDX). Auto-detects 20+ ecosystems (Rust + npm + .NET + Go + Java + …) | what's inside the artifact | [`tamp-syft`](https://github.com/tamp-build/tamp-syft) |
+| `Tamp.Grype` | anchore/grype — CVE scanner. Reads Syft SBOMs. EPSS + KEV + CVSS composite 0-10 risk scoring. `--fail-on severity` for CI gating. | dep CVEs / vuln matching | [`tamp-grype`](https://github.com/tamp-build/tamp-grype) |
+| `Tamp.SonarScanner.V10` / `Tamp.SonarScannerCli.V6` | SonarScanner for .NET 10 + the standalone CLI | code quality + coverage gating | [`tamp-sonar`](https://github.com/tamp-build/tamp-sonar) |
+
+## Source control / VCS
+
+| Package | Wraps | Reference |
+|---|---|---|
+| `Tamp.GitHubCli.V2` | `gh` CLI (release, pr, issue, api, repo, auth) | [`tamp-gh`](https://github.com/tamp-build/tamp-gh) |
+
+## Foundation libraries
+
+| Package | Wraps | Reference |
+|---|---|---|
+| `Tamp.Http` | Foundation `TampApiClient` base class for HTTP-API satellite wrappers — `Secret`-redacted auth, JSON, error mapping. The shared substrate beneath Tamp.Kudu / Tamp.AdoRest / Tamp.MicrosoftStoreCli / Tamp.PostgresFlex. | [`tamp-http`](https://github.com/tamp-build/tamp-http) |
 
 NuGet listing: <https://www.nuget.org/profiles/tamp> · the **`Tamp.*`** prefix is reserved to the project so every package on the listing carries the verified-publisher checkmark.
+
+## Common stacks (worked examples)
+
+Several common adopter scenarios pair specific satellites together. Pick the family that matches your project shape:
+
+- **Polyglot Microsoft Store desktop app** (Rust + Node + .NET → MSIX → Store): `Tamp.Cargo` → `Tamp.Tauri.V2` → `Tamp.Msix` → `Tamp.MicrosoftStoreCli`, optionally + `Tamp.Sccache` for the Rust compile cache.
+- **Azure-deployed .NET service**: `Tamp.NetCli.V10` (build) + `Tamp.EFCore.V10` (migrations) + `Tamp.AzureCli.V2` (auth) + `Tamp.Kudu` (Kudu deploy) + `Tamp.AzureAppService` (slot swap).
+- **Helm-deployed cluster app**: `Tamp.Docker.V27` (image) + `Tamp.Helm.V3` (chart) + `Tamp.GitHubCli.V2` (release).
+- **Compliance-aware ship**: any stack + `Tamp.Syft` (SBOM) + `Tamp.Grype` (CVE gate) + `Tamp.TruffleHog.V3` (secrets) + `Tamp.CodeQL.V2` (SAST).
 
 ## Naming convention
 

@@ -6,16 +6,23 @@
 - [Parameter & Secret Injection](Parameter-And-Secret-Injection)
 
 **Modules**
-- [Module Catalog](Module-Catalog)
-- [Tamp.NetCli](Tamp-NetCli)
-- [Tamp.Docker](Tamp-Docker)
-- [Tamp.Yarn](Tamp-Yarn)
-- [Tamp.Turbo](Tamp-Turbo)
-- [Tamp.Vite](Tamp-Vite)
-- [Tamp.GraphQLCodegen](Tamp-GraphQLCodegen)
-- [Tamp.Playwright](Tamp-Playwright)
-- [Tamp.TruffleHog](Tamp-TruffleHog)
-- [Tamp.CodeQL](Tamp-CodeQL)
+- [Module Catalog](Module-Catalog) (canonical list)
+- *.NET toolchain*
+  - [Tamp.NetCli](Tamp-NetCli)
+- *Containers*
+  - [Tamp.Docker](Tamp-Docker)
+- *JS toolchain*
+  - [Tamp.Yarn](Tamp-Yarn)
+  - [Tamp.Turbo](Tamp-Turbo)
+  - [Tamp.Vite](Tamp-Vite)
+  - [Tamp.GraphQLCodegen](Tamp-GraphQLCodegen)
+  - [Tamp.Playwright](Tamp-Playwright)
+- *Supply-chain security*
+  - [Tamp.TruffleHog](Tamp-TruffleHog)
+  - [Tamp.CodeQL](Tamp-CodeQL)
+
+**Analyzers**
+- [TAMP001–TAMP004](Tamp-Analyzers)
 
 **Tooling**
 - [Tooling Primitives](Tooling-Primitives)

@@ -47,9 +47,11 @@ string Environment = "dev";
 
 The decorated member's type must be `Secret`, not `string`. The `Secret` class:
 
-- `ToString()` always returns `<Secret:Name>` — never the value
-- The value is reachable only via the internal `Reveal()` method (visible to the runner and tests; not to wrappers or build scripts)
-- Every secret in a `CommandPlan.Secrets` list is auto-registered with the runner's redaction table; matching values are scrubbed from log output, dry-run rendering, and child-process stdout/stderr passed through Tamp's writer
+- `ToString()` always returns `<Secret:Name>` — never the value. This is what string interpolation, structured loggers, and most debugger displays call by default, so accidental "leaks" to those surfaces appear as `<Secret:Name>` rather than cleartext.
+- The cleartext is reachable via `Reveal()`. **As of Tamp.Core 1.6.0 this method is `public`**, gated by the [TAMP004 Roslyn analyzer](Tamp-Analyzers#tamp004) which flags `Reveal()` calls outside an approved context (classes ending in `*Settings` / `*SettingsBase`, Tamp framework internals, test code).
+- Every secret in a `CommandPlan.Secrets` list is auto-registered with the runner's redaction table; matching values are scrubbed from log output, dry-run rendering, and child-process stdout/stderr passed through Tamp's writer.
+
+> **Pre-1.6.0 history:** `Reveal()` was `internal`, gated by per-satellite `[InternalsVisibleTo]` entries in `Tamp.Core/AssemblyInfo.cs`. Every new satellite handling a service-principal secret / cert password / API key required a Tamp.Core minor bump and a nuget propagation wait before it could ship. The IVT gate was never load-bearing for security — the real masking lives in `ToString()` + `CommandPlan.Secrets`. 1.6.0 made `Reveal()` public + replaced the IVT gate with TAMP004; net-new satellites no longer need any Tamp.Core change.
 
 ```csharp
 [Secret("Container registry password", EnvironmentVariable = "REGISTRY_PASSWORD")]
@@ -63,7 +65,7 @@ Secret RegistryPassword;
 3. Environment variable
 4. Interactive prompt if attached to a TTY — *planned, not yet implemented*
 
-> **Status:** v0 implements step 3 (env-var resolution). Steps 1, 2, 4 are scheduled for v0.x.
+> **Status:** Current Tamp implements step 3 (env-var resolution). Steps 1, 2, 4 are scheduled. CI vendors that expose secrets via env vars (Azure DevOps, GitHub Actions, TeamCity) are already covered transparently by step 3.
 
 ### Passing secrets to wrappers
 

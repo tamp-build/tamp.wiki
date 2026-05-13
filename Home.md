@@ -14,12 +14,19 @@ This wiki is the developer-facing reference. The [main README](https://github.co
 
 ## Modules
 
-- **[Module Catalog](Module-Catalog)** — overview of the `Tamp.*` package family + version-pin convention.
-  - **In the `tamp` repo**: [Tamp.NetCli.V8 / V9 / V10](Tamp-NetCli) — `dotnet` SDK CLI wrapper.
-  - **Containers / build**: [Tamp.Docker.V27](Tamp-Docker) (incl. compose + buildx).
-  - **JS toolchain**: [Tamp.Yarn.V4](Tamp-Yarn), [Tamp.Turbo.V2](Tamp-Turbo), [Tamp.Vite.V5](Tamp-Vite) (Vite + Vitest), [Tamp.GraphQLCodegen.V5](Tamp-GraphQLCodegen).
-  - **Testing**: [Tamp.Playwright.V1](Tamp-Playwright) — sharded e2e.
-  - **Security scanning**: [Tamp.TruffleHog.V3](Tamp-TruffleHog), [Tamp.CodeQL.V2](Tamp-CodeQL).
+- **[Module Catalog](Module-Catalog)** — the canonical list of all `Tamp.*` packages + the version-pin convention. **40+ first-party satellites currently published.**
+  - **.NET toolchain**: [Tamp.NetCli.V8 / V9 / V10](Tamp-NetCli), Tamp.DotNetCoverage.V18, Tamp.Coverlet.V6, Tamp.ReportGenerator.V5, Tamp.EFCore.V8/V9/V10, Tamp.GitVersion.V6.
+  - **Containers / build**: [Tamp.Docker.V27](Tamp-Docker) (incl. compose + buildx), Tamp.Helm.V3, Tamp.Sccache, Tamp.AdjacentContainer, Tamp.Testcontainers.V4.
+  - **JS toolchain**: [Tamp.Yarn.V4](Tamp-Yarn), Tamp.Npm.V10, [Tamp.Turbo.V2](Tamp-Turbo), [Tamp.Vite.V5](Tamp-Vite), [Tamp.GraphQLCodegen.V5](Tamp-GraphQLCodegen), [Tamp.Playwright.V1](Tamp-Playwright).
+  - **Rust + Microsoft Store ship chain**: Tamp.Cargo → Tamp.Tauri.V2 → Tamp.Msix → Tamp.MicrosoftStoreCli.
+  - **Azure / ADO ops**: Tamp.AzureCli.V2, Tamp.Bicep, Tamp.Kudu, Tamp.AzureAppService, Tamp.PostgresFlex, Tamp.AzureFunctionsCoreTools.V4, Tamp.AzureStaticWebApps.V2, Tamp.ServiceBus.V7/V8, Tamp.AdoGit, Tamp.AdoRest.V7, Tamp.AdoServiceConnection.V1.
+  - **Supply-chain security** (one focused tool per axis): [Tamp.TruffleHog.V3](Tamp-TruffleHog) (secrets), [Tamp.CodeQL.V2](Tamp-CodeQL) (SAST), Tamp.Syft (SBOM), Tamp.Grype (CVEs), Tamp.SonarScanner.V10 (code quality).
+  - **Source control**: Tamp.GitHubCli.V2.
+  - **Foundation**: Tamp.Http (base for satellite HTTP-API wrappers).
+
+## Analyzers
+
+- **[Tamp.Analyzers (TAMP001–TAMP004)](Tamp-Analyzers)** — Roslyn analyzers bundled inside `Tamp.Core.nupkg` that catch common build-script mistakes at compile time. TAMP004 (1.6.0+) is what makes `Secret.Reveal()` safe to expose publicly without per-satellite `InternalsVisibleTo` entries.
 
 ## Tooling primitives
 
