@@ -8,7 +8,7 @@ Tamp is deliberately NUKE-shaped at the surface — the target authoring DSL syn
 - **Target authoring.** `DependsOn`, `Before`, `After`, `Triggers`, `TriggeredBy`, `OnlyWhen` (split here into `OnlyWhenStatic` / `OnlyWhenDynamic` in NUKE), `Requires`, `Executes`, `Description`. Same idioms.
 - **Parameter injection.** `[Parameter]` attribute with environment-variable + CLI override. Same precedence (CLI > env > default).
 - **Built-in statics.** `RootDirectory`, `TemporaryDirectory`, `IsLocalBuild`, `IsServerBuild` — same names.
-- **AbsolutePath.** First-class path type with `/` operator, glob, hash, copy/move. Tamp's `AbsolutePath` is a near-port.
+- **AbsolutePath.** First-class path type with `/` operator, glob, hash, copy/move, plus OS temp-path factories and a build-scoped `Scratch(...)` helper. Tamp's `AbsolutePath` is a near-port; see [Paths & Filesystem](Paths-And-Filesystem) for the full method reference.
 - **Tool-wrapper shape.** `Tool.Build(s => s.SetX(...))` — typed configurer returning a plan. Tamp's wrappers follow the same pattern.
 
 ## What's different on purpose

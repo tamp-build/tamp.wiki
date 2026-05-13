@@ -4,6 +4,7 @@
 - [Getting Started](Getting-Started)
 - [Build Script Authoring](Build-Script-Authoring)
 - [Parameter & Secret Injection](Parameter-And-Secret-Injection)
+- [Paths & Filesystem](Paths-And-Filesystem)
 
 **Modules**
 - [Module Catalog](Module-Catalog) (canonical list)
