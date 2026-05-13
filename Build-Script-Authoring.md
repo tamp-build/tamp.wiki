@@ -267,6 +267,23 @@ tamp --list-tree       # list targets with their dependencies
 tamp --list --all      # include internal targets too
 ```
 
+## Skipping targets (1.9.0+)
+
+```bash
+tamp Pack --skip StampVersion           # skip a single dep; dependents still run
+tamp Pack --skip StampVersion --skip Lint   # repeat for multiple skips
+tamp Pack --skip-deps                   # run only Pack's Executes; skip all upstream
+```
+
+Skipped targets land in the build summary as `Skipped` with the reason `skipped by --skip` or `skipped by --skip-deps` — visible distinct from `OnlyWhen`-driven skips. Their `Executes` block is a no-op; downstream targets that `DependsOn` them still run normally (treat the skip as "already satisfied").
+
+Use cases:
+- **Debug loops** — `tamp Pack --skip-deps` after a successful upstream run to re-test just the pack step.
+- **Bypass a broken upstream tool** — e.g., `--skip StampVersion` when `cargo-edit` isn't installed yet on a fresh machine.
+- **Selective replay** — combine `--skip` with `dotnet tamp Ci` to skip the long-running step you've already validated.
+
+Typo protection: `--skip XYZ` where `XYZ` isn't a known target name errors with exit code 2 rather than silently no-op'ing.
+
 ## Flags reference
 
 | Flag | Purpose |
@@ -276,6 +293,10 @@ tamp --list --all      # include internal targets too
 | `--list` | List top-level targets. |
 | `--list-tree` | List + show dependencies. |
 | `--all` | Used with `--list*` — include internal targets. |
+| `--skip <target>` | Treat the named target as already-satisfied. Repeatable. Dependents still run. (1.9.0+) |
+| `--skip-deps` | Treat every non-root target as skipped. Run only the explicitly-named target's Executes. (1.9.0+) |
+| `--format=<text\|json>` | Output format for `--list` / `--list-tree`. JSON emits the full target + parameter catalog. (1.9.0+) |
+| `--reporter=<text\|json>` | Build event reporter. `json` emits NDJSON (one event per line) to stdout, suppresses banner + `==>` decorations. For IDE-extension consumption. (1.9.0+) |
 | `--verbosity <q\|m\|n\|v\|d>` | quiet / minimal / normal / verbose / diagnostic. |
 | `--quiet` | Shortcut for `--verbosity quiet`. |
 | `--verbose` | Shortcut for `--verbosity verbose`. |

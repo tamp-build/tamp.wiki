@@ -16,15 +16,29 @@ dotnet tamp init                          # scaffold build/Build.cs
 dotnet tool restore && dotnet tamp Test   # restore the local tool, run the scaffolded Test target
 ```
 
-That's it. `tamp init` writes three files into the current directory:
+That's it. `tamp init` writes five files into the current directory:
 
 | Path | Purpose |
 |---|---|
-| `build/Build.cs` | Minimal build script with Clean / Restore / Compile / Test / Default targets |
+| `build/Build.cs` | Build script (shape varies by template) with Clean / Restore / Compile / Test / Default targets |
 | `build/Build.csproj` | Pins `Tamp.Core` and `Tamp.NetCli.V10` at the version of the CLI that scaffolded you |
 | `.config/dotnet-tools.json` | Registers `dotnet-tamp` as a local tool (only if absent — your existing manifest is preserved) |
+| `tamp.sh` | POSIX entry-point shim that auto-restores the tool manifest on first run, then forwards to `dotnet tamp` |
+| `tamp.cmd` | Windows entry-point shim (same behavior as `tamp.sh`) |
 
-The scaffold is **embedded in the CLI binary**, so `tamp init` works offline. It refuses to overwrite an existing `build/Build.cs`; re-running it on a tamped repo is a clean no-op.
+The scaffold is **embedded in the CLI binary**, so `tamp init` works offline. It refuses to overwrite an existing `build/Build.cs` unless `--force` is passed; re-running it on a tamped repo without `--force` is a clean no-op.
+
+### Templates (0.2.0+)
+
+Pick the shape that matches your repo. Default is `minimal`:
+
+```bash
+tamp init --template minimal      # Clean / Restore / Compile / Test (the default)
+tamp init --template library      # minimal + typed Pack target with nupkg output dir
+tamp init --template monorepo     # per-project Test fan-out + Ci aggregate + Pack
+```
+
+All three are embedded — no network round-trip, no template-package install. Run `tamp init --list-templates` to enumerate.
 
 ## What you get — the scaffolded `Build.cs`
 
@@ -103,8 +117,11 @@ The output ends with a build summary table:
 
 ```bash
 tamp init                                 # default minimal template in cwd
+tamp init --template library              # pick a non-default template (0.2.0+)
+tamp init --template monorepo             # per-project Test fan-out (0.2.0+)
 tamp init --solution path/to/Foo.slnx     # explicit solution (otherwise auto-detected)
 tamp init --dry-run                       # print would-write list; touch nothing
+tamp init --force                         # overwrite existing files (0.2.0+)
 tamp init --list-templates                # list templates from registered sources
 tamp init --help                          # full help
 ```
