@@ -87,7 +87,13 @@ DotNet.Build(new()
 });
 ```
 
-Fluent stays canonical in docs and the `tamp init` template; object-init is available across every first-party wrapper and any sub-facade.
+Fluent stays canonical in docs and the `tamp init` template; object-init is available across every first-party wrapper and any sub-facade. To scaffold a new build with the object-init shape, pass the flag at init time:
+
+```bash
+dotnet tamp init --settings-style=init
+```
+
+Fluent remains the default — pass `--settings-style=fluent` explicitly or omit the flag for the canonical shape.
 
 ## The fluent surface
 

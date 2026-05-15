@@ -189,3 +189,7 @@ Pick the V matching your build script's `<TargetFramework>`. Mixing — e.g., a 
 - [Module Catalog](Module-Catalog) — every module Tamp ships
 - [Tamp.Docker](Tamp-Docker) — Docker CLI wrapper
 - [Build Script Authoring](Build-Script-Authoring) — consumer side
+
+## Settings authoring style
+
+The example(s) above use the fluent `Set*`-chain shape. Every wrapper verb on this page also accepts a `new XxxSettings { ... }` object-init form. Both produce identical `CommandPlan`s; the fluent shape stays canonical in docs and the `tamp init` template. See [Build Script Authoring → Two authoring styles](Build-Script-Authoring#two-authoring-styles-for-wrapper-calls-120) for the side-by-side comparison.

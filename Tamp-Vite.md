@@ -69,3 +69,7 @@ Target Test => _ => _.Executes(() =>
 - [Module Catalog](Module-Catalog)
 - [Tamp.Turbo](Tamp-Turbo) — Vite + Vitest plug into Turbo's task graph for monorepo builds
 - Satellite repo: <https://github.com/tamp-build/tamp-vite>
+
+## Settings authoring style
+
+The example(s) above use the fluent `Set*`-chain shape. Every wrapper verb on this page also accepts a `new XxxSettings { ... }` object-init form. Both produce identical `CommandPlan`s; the fluent shape stays canonical in docs and the `tamp init` template. See [Build Script Authoring → Two authoring styles](Build-Script-Authoring#two-authoring-styles-for-wrapper-calls-120) for the side-by-side comparison.

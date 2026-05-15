@@ -272,3 +272,7 @@ For older runtimes that need a different CLI surface, a hypothetical `Tamp.Docke
 - [Module Catalog](Module-Catalog)
 - [Parameter & Secret Injection](Parameter-And-Secret-Injection) — `[Secret]` and stdin-based password passing
 - [Failure Handling](Failure-Handling) — `AssuredAfterFailure` for cleanup pattern
+
+## Settings authoring style
+
+The example(s) above use the fluent `Set*`-chain shape. Every wrapper verb on this page also accepts a `new XxxSettings { ... }` object-init form. Both produce identical `CommandPlan`s; the fluent shape stays canonical in docs and the `tamp init` template. See [Build Script Authoring → Two authoring styles](Build-Script-Authoring#two-authoring-styles-for-wrapper-calls-120) for the side-by-side comparison.

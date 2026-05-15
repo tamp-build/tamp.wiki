@@ -148,3 +148,7 @@ Full reference: [docs/analyzers/TAMP004.md](https://github.com/tamp-build/tamp/b
 - [Build Script Authoring](Build-Script-Authoring) — how the analyzed surfaces are exercised in practice.
 - [Parameter & Secret Injection](Parameter-And-Secret-Injection) — the `Secret` type and how Tamp redacts values throughout the process trace.
 - [Pitfalls](Pitfalls) — adjacent gotchas not covered by analyzers (yet).
+
+## Settings authoring style
+
+The example(s) above use the fluent `Set*`-chain shape. Every wrapper verb on this page also accepts a `new XxxSettings { ... }` object-init form. Both produce identical `CommandPlan`s; the fluent shape stays canonical in docs and the `tamp init` template. See [Build Script Authoring → Two authoring styles](Build-Script-Authoring#two-authoring-styles-for-wrapper-calls-120) for the side-by-side comparison.

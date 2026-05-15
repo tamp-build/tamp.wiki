@@ -60,3 +60,7 @@ Target SecretScan => _ => _.Executes(() =>
 - [Tamp.CodeQL](Tamp-CodeQL) — complement to TruffleHog; static analysis vs secret scanning
 - [Parameter & Secret Injection](Parameter-And-Secret-Injection) — typed Secret + redaction table
 - Satellite repo: <https://github.com/tamp-build/tamp-trufflehog>
+
+## Settings authoring style
+
+The example(s) above use the fluent `Set*`-chain shape. Every wrapper verb on this page also accepts a `new XxxSettings { ... }` object-init form. Both produce identical `CommandPlan`s; the fluent shape stays canonical in docs and the `tamp init` template. See [Build Script Authoring → Two authoring styles](Build-Script-Authoring#two-authoring-styles-for-wrapper-calls-120) for the side-by-side comparison.
