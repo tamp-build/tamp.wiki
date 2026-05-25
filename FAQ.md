@@ -28,17 +28,19 @@ Because the .NET ecosystem went two ways. NUKE ships a bare command (`nuke ci`);
 
 ## Is Tamp ready for production?
 
-Pre-1.0. The functional surface is real — over a thousand tests across all supported TFMs cover it — but breaking changes are still possible between minor versions in the `0.x` line. Once the v0 walking skeleton is dogfooded against a real consumer build (HoldFast pipeline) and Microsoft confirms the `Tamp.*` prefix reservation, we cut a `0.1.0` and the API stabilizes.
+Yes. `Tamp.Core` 1.0 shipped 2026-05-10 and the API is stable; the `Tamp.*` NuGet prefix is reserved to the project. 50+ first-party satellites ship through Tamp's own dogfood Release pipeline (3-OS × multi-TFM matrix, refuses to publish if the commit's CI hasn't passed). Real consumer pipelines (HoldFast, the tamp.findings federal-readiness dashboard, the security chain itself) drive the framework end-to-end on each release.
 
-## When Tamp.Core ships a new minor, do all 40+ satellites need to re-publish?
+The `Tamp.Core` line tracks SemVer strictly — minor / patch bumps are non-breaking; satellite-bumps for Core minors aren't required (see next FAQ entry).
 
-**No.** NuGet's `PackageReference` semantics interpret `Version="1.6.0"` as **`>= 1.6.0`**, not `== 1.6.0`. A satellite shipping its nupkg with `Tamp.Core` declared at `1.6.0` works fine against an adopter who has Tamp.Core `1.6.5` or `1.7.0` — the higher version wins at restore.
+## When Tamp.Core ships a new minor, do all 50+ satellites need to re-publish?
+
+**No.** NuGet's `PackageReference` semantics interpret `Version="1.11.1"` as **`>= 1.11.1`**, not `== 1.11.1`. A satellite shipping its nupkg with `Tamp.Core` declared at `1.11.1` works fine against an adopter who has Tamp.Core `1.11.5` or `1.12.0` — the higher version wins at restore.
 
 Satellites only need to bump their minimum when they want to *use* new Core API or when a new Roslyn analyzer rule starts catching code that previously compiled. A bare Core minor that doesn't add surface the satellite consumes is invisible to the satellite.
 
 Pre-1.6.0 this was less true — satellites handling `Secret` values needed an `[InternalsVisibleTo]` entry in `Tamp.Core/AssemblyInfo.cs`, which forced a Core minor bump *and* a satellite-side min-version bump. **Tamp.Core 1.6.0 retired that pattern** by making `Secret.Reveal()` public + analyzer-gated via [TAMP004](Tamp-Analyzers#tamp004). The forced-sweep class is gone.
 
-See the [Module Catalog → How satellites depend on Tamp.Core](Module-Catalog#how-satellites-depend-on-tampcore) for the full table including NuGet's npm-style range syntax (`[1.6.0,2.0.0)`, `1.6.*`, etc.) if you want to express tighter intent than bare min-version.
+See the [Module Catalog → How satellites depend on Tamp.Core](Module-Catalog#how-satellites-depend-on-tampcore) for the full table including NuGet's npm-style range syntax (`[1.11.1,2.0.0)`, `1.11.*`, etc.) if you want to express tighter intent than bare min-version.
 
 ## How does Tamp handle secrets?
 

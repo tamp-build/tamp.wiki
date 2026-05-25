@@ -130,11 +130,9 @@ Solution detection: if there's exactly one `.slnx` (preferred) or `.sln` at the 
 
 Versions in the generated `build/Build.csproj` are pinned to the CLI's own version — the CLI that scaffolded you ships with a known-good `Tamp.Core`. Floating versions in build scripts have caused enough pain that we don't generate them. To upgrade Tamp later, edit the two `PackageReference` lines manually (or wait for `tamp upgrade`, deferred).
 
-### Template selection (preview)
+### Template availability
 
-`tamp init` ships only the minimal template today. The architecture supports additional templates via NuGet packages (`Tamp.Templates.Fullstack`, `Tamp.Templates.AspNet`, third-party packages) — that landed-channel turns on in a later release. The minimal template stays embedded in the CLI so the on-ramp keeps working offline regardless of which other templates exist.
-
-The reserved flags (`--template`, `--template-source`, `--offline`, `--force`, `--with-ci`, `--interactive`) parse today and exit with a clean "lands in 0.X" message; we picked the names early so we don't paint ourselves into a corner later.
+All three embedded templates (`minimal`, `library`, `monorepo`) ship inside the CLI binary and work offline. NuGet-distributed templates (e.g. `Tamp.Templates.AspNet`) are resolved at scaffold time when you pass `--template aspnet` and the corresponding NuGet package is restorable. The `--template-source <pkg>` flag for pinning a specific template package is planned for 0.3.0+.
 
 ## Bootstrapping a non-empty project
 

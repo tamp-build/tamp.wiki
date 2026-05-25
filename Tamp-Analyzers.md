@@ -1,4 +1,4 @@
-# Tamp Analyzers (TAMP001–TAMP004)
+# Tamp Analyzers (TAMP001–TAMP006)
 
 The `Tamp.Analyzers` Roslyn analyzer family catches common build-script mistakes at **compile time**, before they can silently misbehave at runtime. The analyzers ship **bundled inside `Tamp.Core.nupkg`** at `analyzers/dotnet/cs/` — adopters get them automatically with no separate `PackageReference`.
 
@@ -8,6 +8,8 @@ The `Tamp.Analyzers` Roslyn analyzer family catches common build-script mistakes
 | [TAMP002](#tamp002) | Missing Tamp entry point | Info | Tamp.Core 1.5.0+ |
 | [TAMP003](#tamp003) | `async` lambda passed to `Executes(Action)` | Warning | Tamp.Core 1.5.0+ |
 | [TAMP004](#tamp004) | `Secret.Reveal()` outside an approved context | Warning | Tamp.Core 1.6.0+ |
+| [TAMP005](#tamp005) | `[FromPath]` field shadowing the tool's static class | Warning | Tamp.Core 1.9.0+ |
+| [TAMP006](#tamp006) | `Target` property shadowing the tool's static class | Warning | Tamp.Core 1.9.0+ |
 
 ---
 
@@ -139,9 +141,74 @@ Full reference: [docs/analyzers/TAMP004.md](https://github.com/tamp-build/tamp/b
 
 ---
 
+## TAMP005 — `[FromPath]` field shadowing the tool's static class
+
+**The bug class:** an adopter injects a `Tool` reference with `[FromPath("cargo")]` and names the field `Cargo` — same identifier as the wrapper's static class (`Tamp.Cargo.Cargo`). C# name-resolution picks the *field* over the static class at the call site, so `Cargo.Build(Cargo, s => ...)` fails to compile with "Tool has no Build" — because the resolver looked up `Build` on the `Tool`-typed field, not the static class.
+
+```csharp
+// Triggers TAMP005
+using Tamp.Cargo;
+
+class Build : TampBuild
+{
+    [FromPath("cargo")] readonly Tool Cargo = null!;   // ← shadows Tamp.Cargo.Cargo
+
+    Target Compile => _ => _.Executes(() =>
+        Cargo.Build(Cargo, s => s.SetRelease(true)));  // compile error: Tool has no Build
+}
+```
+
+**Fix:** use a disambiguated field name. The recommended convention is `<Tool>Bin` (also `<Tool>Tool`, `<Tool>Cli`, `<Tool>Exe` — any of those four suffixes opts out of the warning).
+
+```csharp
+[FromPath("cargo")] readonly Tool CargoBin = null!;
+
+Target Compile => _ => _.Executes(() =>
+    Cargo.Build(CargoBin, s => s.SetRelease(true)));   // resolves correctly
+```
+
+The analyzer walks the syntax tree of every `[FromPath]` / `[FromNodeModules]` -decorated field. When the field name matches a `Tamp.<Family>.<Family>` static class accessible from the surrounding namespace via using directives, TAMP005 fires at the field declaration with a recommended-rename diagnostic.
+
+Same root cause as [TAMP006](#tamp006) — different syntactic surface (field vs Target property).
+
+---
+
+## TAMP006 — `Target` property shadowing the tool's static class
+
+**The bug class:** an adopter declares a `Target`-typed property whose name matches the wrapper's static class (`GraphQLCodegen`, `Trivy`, etc.). Inside the property's lambda, the wrapper-class identifier is shadowed by the surrounding property's enclosing scope, so the call resolves to the Target itself rather than the facade.
+
+```csharp
+// Triggers TAMP006
+using Tamp.GraphQLCodegen.V5;
+
+Target GraphQLCodegen => _ => _                       // ← shadows Tamp.GraphQLCodegen.V5.GraphQLCodegen
+    .Executes(() => GraphQLCodegen.Generate(...));    // resolves to the Target, not the facade
+```
+
+**Fix:** use a verb-form name for the Target — `RunGraphQLCodegen`, `RegenerateClient`, `FrontendCodegen` — anything that isn't the wrapper's class name verbatim.
+
+```csharp
+Target FrontendCodegen => _ => _
+    .Executes(() => GraphQLCodegen.Generate(...));    // unambiguous
+```
+
+The analyzer uses the same shadowing-detection helper as TAMP005 — walks the syntax tree, finds `Target`-typed properties whose name matches any `Tamp.<Family>.<Family>` static class accessible in scope, fires at the property declaration.
+
+Both TAMP005 and TAMP006 catch the same underlying mistake (an identifier in the build class shadowing the tool's class name); the analyzers run at compile time so you find out before you've staged a CI run that silently does the wrong thing.
+
+---
+
+## Reflection-bound field warning suppression
+
+Tamp also ships a **diagnostic suppressor** (`ReflectionBoundFieldWarningSuppressor`) alongside the analyzers. It silences the C# compiler's `CS0649` ("field is never assigned") warning on fields decorated with Tamp's reflection-bound attributes (`[Parameter]`, `[Secret]`, `[Solution]`, `[GitRepository]`, `[FromPath]`, `[FromNodeModules]`, `[NuGetPackage]`, `[BuildReporter]`). Those fields are populated by the framework via reflection at startup, so the compiler's "you never wrote to this" warning is a false positive.
+
+No action needed; the suppressor activates automatically when `Tamp.Core` is referenced.
+
+---
+
 ## Roadmap
 
-- **TAM-197** — `WrapperSettingsBase` in `Tamp.Core` with `protected static Reveal(Secret)`. Inheritance-based blessing layered on top of TAMP004's analyzer heuristic. Backlogged until the current canary-onboarding wave (DasBook + Strata + HoldFast) completes.
+- **TAM-197** — `WrapperSettingsBase` in `Tamp.Core` with `protected static Reveal(Secret)`. Inheritance-based blessing layered on top of TAMP004's analyzer heuristic. Backlogged.
 
 ## Where next
 

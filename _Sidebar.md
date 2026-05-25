@@ -7,7 +7,7 @@
 - [Paths & Filesystem](Paths-And-Filesystem)
 
 **Modules**
-- [Module Catalog](Module-Catalog) (canonical list)
+- [Module Catalog](Module-Catalog) (canonical list, 50+ satellites)
 - *.NET toolchain*
   - [Tamp.NetCli](Tamp-NetCli)
 - *Containers*
@@ -23,7 +23,7 @@
   - [Tamp.CodeQL](Tamp-CodeQL)
 
 **Analyzers**
-- [TAMP001–TAMP004](Tamp-Analyzers)
+- [TAMP001–TAMP006](Tamp-Analyzers)
 
 **Tooling**
 - [Tooling Primitives](Tooling-Primitives)
@@ -37,6 +37,9 @@
 - [GitHub Actions](CI-Host-GitHub-Actions)
 - [Azure DevOps](CI-Host-Azure-DevOps)
 - [TeamCity](CI-Host-TeamCity)
+
+**Editor integration**
+- [Tamp for VS Code ↗](https://github.com/tamp-build/tamp-vscode)
 
 **Migration**
 - [From NUKE](Migrating-From-NUKE)
