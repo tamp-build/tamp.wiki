@@ -12,7 +12,7 @@ Every first-party Tamp module currently shipping. The contract for each is the s
 
 | Package | Wraps | Reference |
 |---|---|---|
-| `Tamp.Core` | The framework itself — target executor, parameter injection, path API, host detection, secret handling, dry-run, `Polling.Until` async helper, ADR-0018 diagnostics contract. Ships the analyzer family (TAMP001–TAMP006) bundled at `analyzers/dotnet/cs/`. **Current: 1.11.1**. | [analyzers](Tamp-Analyzers) |
+| `Tamp.Core` | The framework itself — target executor, parameter injection, path API, host detection, secret handling, dry-run, `Polling.Until` async helper, ADR-0018 diagnostics contract. Ships the analyzer family (TAMP001–TAMP006) bundled at `analyzers/dotnet/cs/`. **Current: 1.13.0**. | [analyzers](Tamp-Analyzers) |
 | `Tamp.Cli` | The global tool, bare-command flavor (`tamp <target>`) | — |
 | `dotnet-tamp` | The global tool, dotnet-verb flavor (`dotnet tamp <target>`) | — |
 
@@ -94,6 +94,8 @@ Database publishing + on-prem IIS deploy chain for hybrid / modernized .NET stac
 
 The Wave 1+2+3 security chain: SBOM + SAST + SCA + secrets producers, plus the typed contract packages and the one-import meta-package that wires them together.
 
+> **Since 1.12.0** the wrapper packages below (`Tamp.CycloneDx.V6`, `Tamp.OpenGrep`, `Tamp.OsvScanner.V2`, `Tamp.Trivy`, `Tamp.DependencyTrack.V1`, `Tamp.DefectDojo.V2`) ship from their own `tamp-build/tamp-*` satellite repos on their own release cadence — they are no longer in the core monorepo, and their version line has diverged from `Tamp.Core`'s. Only the contract packages (`Tamp.Sarif`, `Tamp.Sbom`) and `Tamp.Security.Pipeline` still ship from the core repo.
+
 ### Contract packages (foundation)
 
 | Package | Role |
@@ -131,6 +133,12 @@ The Wave 1+2+3 security chain: SBOM + SAST + SCA + secrets producers, plus the t
 
 Roslyn analyzer SARIF (`SonarAnalyzer.CSharp` + `Roslynator.Analyzers` + `Microsoft.CodeAnalysis.NetAnalyzers`) is activated via `/p:IncludeSecurityAnalyzers=true` and captured per-(project, TFM) via MSBuild's `/p:ErrorLog`. No separate satellite. See [security-chain.md](https://github.com/tamp-build/tamp/blob/main/docs/security-chain.md) in the main repo for the assembled-chain narrative.
 
+## Accessibility
+
+| Package | Wraps | Reference |
+|---|---|---|
+| `Tamp.AxeCore` | `@axe-core/cli` for the scan + `axe-sarif-converter` for SARIF emission. Web accessibility findings land in the same SARIF pipeline as every other scanner, so they flow into DefectDojo / `tamp-findings` alongside SAST and SCA. | [`tamp-axe-core`](https://github.com/tamp-build/tamp-axe-core) |
+
 ## Notifications
 
 | Package | Wraps | Reference |
@@ -150,7 +158,10 @@ Roslyn analyzer SARIF (`SonarAnalyzer.CSharp` + `Roslynator.Analyzers` + `Micros
 
 | Package | Wraps | Reference |
 |---|---|---|
+| `Tamp.Telemetry` | OpenTelemetry **emit-side** bridge — wraps opentelemetry-dotnet SDK setup as a one-call adopter surface, so a build exports the ADR-0018 contract over OTLP without hand-wiring the SDK. | [`tamp-telemetry`](https://github.com/tamp-build/tamp-telemetry) |
+| `Tamp.Ingest.V1` | Typed C# client + DTOs for the **`tamp-ingest-v1`** egress contract — sbom / findings / coverage / test-results / scan-runs / sbom-vulnerabilities. Implement against this if you're building your own sink. | [`tamp-ingest-v1`](https://github.com/tamp-build/tamp-ingest-v1) |
 | `tamp-beacon` *(self-host server, not a NuGet package)* | Self-hosted OpenTelemetry receiver + dashboard for Tamp builds. Ingests the ADR-0018 diagnostics contract (`Tamp.Build` / `Tamp.Build.Targets` / `Tamp.Build.Commands` sources + the `Tamp.Build` meter). Single Docker image bundling Postgres + Web Push. | [`tamp-beacon`](https://github.com/tamp-build/tamp-beacon) |
+| `tamp-findings` *(self-host server, not a NuGet package)* | Security / quality dashboard with federal-readiness evidence. Ingests SARIF, CycloneDX SBOMs, coverage, test results, and SLSA / in-toto / DSSE provenance; scores each build against a risk policy; produces CISA SSDF attestations, VEX, POA&M, KEV exposure tracking, VDP metadata. Built on `Tamp.Security.Pipeline`, dogfooded on itself. | [`tamp-findings`](https://github.com/tamp-build/tamp-findings) |
 
 ## Foundation libraries
 

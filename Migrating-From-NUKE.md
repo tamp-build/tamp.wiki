@@ -51,7 +51,11 @@ Tamp 1.1.0+: every target is top-level (listed) by default; mark internal helper
 
 ### Components / mixins
 
-NUKE has `Nuke.Components` — `IRestore`, `ICompile`, `ITest`, `IPack`, `IPublish`, `IHazSolution`, `IHazGitRepository`, etc. — interface-based mixin pattern for target reuse. Tamp does **not** ship this yet. It's a Tier 3 plan; deliberately staged after the small core and module catalog stabilize. If your NUKE build leaned heavily on components, you'll write the targets out by hand for now.
+NUKE has `Nuke.Components` — `IRestore`, `ICompile`, `ITest`, `IPack`, `IPublish`, `IHazSolution`, `IHazGitRepository`, etc. — an interface-based mixin pattern for target reuse. Tamp does **not** ship this yet, and to be precise about what "yet" means: it is named as a candidate in [ADR 0001](https://github.com/tamp-build/tamp/blob/main/docs/adr/0001-small-core-plugin-architecture.md) and listed on the v2 roadmap, but it is **not designed, not built, and not scheduled**. Staging it after the small core and module catalog stabilised was deliberate — pre-composed target bundles bake in opinions, and baking them in early would have been a guess.
+
+If your NUKE build leaned heavily on components, you'll write those targets out by hand for now. Concretely, that means one `Target` property per verb (`Restore` / `Compile` / `Test` / `Pack`) wired with `.DependsOn(...)` — the shape in [Build Script Authoring](Build-Script-Authoring). For most builds this is 20–40 lines you write once; the pain scales with how many repos share the same target set.
+
+**This is the single biggest gap for a NUKE migration, and it's open for contribution.** If you have a real NUKE-components-shaped build, you are better positioned to design this than the maintainers are — you know which mixins actually earn their keep. The path is an ADR: open a PR against [`docs/adr/`](https://github.com/tamp-build/tamp/tree/main/docs/adr) with `Status: Proposed`. Anyone may propose one ([ADR 0009](https://github.com/tamp-build/tamp/blob/main/docs/adr/0009-governance-and-namespace-policy.md) §3.1), there's no CLA, and lazy consensus carries it after 7 days without objection.
 
 ### CI configuration generation
 

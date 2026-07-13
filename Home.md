@@ -16,12 +16,14 @@ This wiki is the developer-facing reference. The [main README](https://github.co
 
 - **[Module Catalog](Module-Catalog)** — the canonical list of all `Tamp.*` packages + the version-pin convention. **50+ first-party satellites currently published**, plus the typed contract packages (`Tamp.Sarif`, `Tamp.Sbom`) and the `Tamp.Security.Pipeline` one-import meta-package.
   - **.NET toolchain**: [Tamp.NetCli.V8 / V9 / V10](Tamp-NetCli), Tamp.DotNetCoverage.V18, Tamp.Coverlet.V6, Tamp.ReportGenerator.V5, Tamp.EFCore.V8/V9/V10, Tamp.GitVersion.V6.
-  - **Containers / build**: [Tamp.Docker.V27](Tamp-Docker) (incl. compose + buildx), Tamp.Helm.V3, Tamp.Sccache, Tamp.AdjacentContainer (+ `.Local`, `.Provisioning`), Tamp.Testcontainers.V4.
+  - **Containers / cluster ops**: [Tamp.Docker.V27](Tamp-Docker) (incl. compose + buildx), Tamp.Helm.V3, Tamp.Kubectl, Tamp.Sccache, Tamp.AdjacentContainer (+ `.Local`, `.Provisioning`), Tamp.Testcontainers.V4.
   - **JS toolchain**: [Tamp.Yarn.V4](Tamp-Yarn), Tamp.Npm.V10, [Tamp.Turbo.V2](Tamp-Turbo), [Tamp.Vite.V5](Tamp-Vite), [Tamp.GraphQLCodegen.V5](Tamp-GraphQLCodegen), [Tamp.Playwright.V1](Tamp-Playwright), Tamp.Eslint.V9.
   - **Rust + Microsoft Store ship chain**: Tamp.Cargo → Tamp.Tauri.V2 → Tamp.Msix → Tamp.MicrosoftStoreCli.
   - **Azure / ADO ops**: Tamp.AzureCli.V2, Tamp.Bicep, Tamp.Kudu, Tamp.AzureAppService, Tamp.PostgresFlex, Tamp.AzureFunctionsCoreTools.V4, Tamp.AzureStaticWebApps.V2, Tamp.ServiceBus.V7/V8, Tamp.AdoGit, Tamp.AdoRest.V7, Tamp.AdoServiceConnection.V1, Tamp.YouTrack.
   - **Classic Windows deploy chain (Wave 4)**: Tamp.SqlPackage, Tamp.SqlCmd, Tamp.MSBuildClassic, Tamp.MsDeploy. For hybrid / modernized .NET stacks doing `.dacpac` publish + on-prem IIS payload sync.
   - **Supply-chain security**: foundation contracts (Tamp.Sarif, Tamp.Sbom); SBOM producers (Tamp.CycloneDx.V6, Tamp.Syft); scanners ([Tamp.TruffleHog.V3](Tamp-TruffleHog) secrets, [Tamp.CodeQL.V2](Tamp-CodeQL) SAST, Tamp.OpenGrep pattern-SAST, Tamp.OsvScanner.V2 SCA, Tamp.Trivy container/IaC, Tamp.Grype dep-CVE, Tamp.SonarScanner.V10 quality, Tamp.Eslint.V9 TS/JS); triage sinks (Tamp.DependencyTrack.V1, Tamp.DefectDojo.V2); one-import meta-package **Tamp.Security.Pipeline**.
+  - **Accessibility**: Tamp.AxeCore (axe-core scan + SARIF emit — feeds the same security pipeline).
+  - **Observability**: Tamp.Telemetry (OTel emit-side bridge), Tamp.Ingest.V1 (typed client for the `tamp-ingest-v1` egress contract).
   - **Notifications**: Tamp.Telegram (Slack + Discord siblings planned).
   - **Source control / VCS**: Tamp.GitHubCli.V2, Tamp.GitHubAttest (Sigstore-backed GitHub Artifact Attestations).
   - **Foundation**: Tamp.Http (base for satellite HTTP-API wrappers), Tamp.Sarif + Tamp.Sbom (typed contracts), Tamp.Templates.AspNet.
