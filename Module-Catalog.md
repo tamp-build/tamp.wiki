@@ -123,6 +123,20 @@ The Wave 1+2+3 security chain: SBOM + SAST + SCA + secrets producers, plus the t
 | `Tamp.SonarScanner.V10` / `Tamp.SonarScannerCli.V6` | SonarScanner for .NET 10 + the standalone CLI | code quality + coverage gating |
 | `Tamp.Eslint.V9` (listed under JS/TS) | ESLint v9 — SARIF emit via `@microsoft/eslint-formatter-sarif` | TS/JS style + best-practice |
 
+### Runtime scanners (DAST)
+
+Every scanner above reads an artefact at rest — source, a lockfile, an image, a repo's history. These two need a **running application with a URL**, so they cannot share a job with the build that produced the package; they run after a deploy. Both emit SARIF natively, with no converter step.
+
+| Package | Wraps | Concern |
+|---|---|---|
+| [`Tamp.Zap`](Tamp-Zap) | ZAP (Zed Attack Proxy) — Automation Framework (canonical) + the packaged `zap-baseline` / `zap-full-scan` / `zap-api-scan` scripts. Docker by default; `ZapAutomationPlan` generates plans for anonymous / session-auth / API / SPA auth surfaces. | full DAST against a deployed app, including authenticated routes |
+| [`Tamp.Nuclei`](Tamp-Nuclei) | ProjectDiscovery `nuclei` — single static Go binary, MIT engine *and* template corpus. Plain, a known-issue prober; with `-dast`, an API fuzzer driven off an OpenAPI spec. | known CVEs / exposed panels / default creds, and (opt-in) active injection fuzzing |
+
+Two cautions that belong in the catalog rather than only on the pages:
+
+- **ZAP's packaged scripts cannot express an authentication context.** A single packaged scan sees only anonymous routes, which is how a team gets a green DAST scan that never got past the login page. Prefer `Zap.Automation`.
+- **Nuclei's `-dast` mode writes.** Fuzzing templates create, modify and delete data through whatever endpoints answer. Disposable environments only. Nuclei also exits `0` on a completed scan whether or not it found anything, so a gate must read the SARIF rather than the exit code.
+
 ### Triage sinks + meta-package
 
 | Package | Role |

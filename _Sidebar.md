@@ -21,6 +21,9 @@
 - *Supply-chain security*
   - [Tamp.TruffleHog](Tamp-TruffleHog)
   - [Tamp.CodeQL](Tamp-CodeQL)
+- *Runtime security (DAST)*
+  - [Tamp.Zap](Tamp-Zap)
+  - [Tamp.Nuclei](Tamp-Nuclei)
 
 **Analyzers**
 - [TAMP001–TAMP006](Tamp-Analyzers)
