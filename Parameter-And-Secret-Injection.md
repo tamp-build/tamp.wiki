@@ -93,12 +93,69 @@ Secret RegistryPassword;
 
 ### Secret resolution order
 
-1. CI vendor's secret store (when running in a recognised CI and the vendor exposes secrets via env vars — they typically do)
-2. Local secret store (DPAPI on Windows, libsecret on Linux, Keychain on macOS) — *planned, not yet implemented*
-3. Environment variable
-4. Interactive prompt if attached to a TTY — *planned, not yet implemented*
+Resolution happens in **two phases**, which is what lets a missing secret fail
+preflight with a useful message instead of mid-build.
 
-> **Status:** Current Tamp implements step 3 (env-var resolution). Steps 1, 2, 4 are scheduled. CI vendors that expose secrets via env vars (Azure DevOps, GitHub Actions, TeamCity) are already covered transparently by step 3.
+**Bind (eager, once at startup):**
+
+1. **Environment variable** — `EnvironmentVariable = "..."` on the attribute, or `UPPER_SNAKE_CASE`
+   of the member name. This also covers every CI vendor's secret store transparently, because they
+   all expose secrets as env vars (GitHub Actions, Azure DevOps, TeamCity).
+2. **OS-native credential store** — consulted only when the env var is unset. macOS Keychain, the
+   Linux Secret Service (libsecret), Windows Credential Manager.
+
+**EnsureResolved (lazy, just before a target that `.Requires(...)` the secret):**
+
+3. **Interactive prompt**, when an interactive TTY is attached.
+
+An explicit assignment in the build script wins over all three — a bound member is never overwritten.
+
+> Both the keychain and the prompt leg are **implemented and on by default**
+> ([ADR 0024](https://github.com/tamp-build/tamp/blob/main/docs/adr/0024-os-secret-store.md)).
+
+#### The OS credential store
+
+Store a secret under the service name **`tamp`**, keyed by the same name the env-var leg would use:
+
+```bash
+# macOS
+security add-generic-password -s tamp -a NUGET_API_KEY -w "<value>"
+
+# Linux  (needs the libsecret-tools package)
+echo "<value>" | secret-tool store --label="Tamp NUGET_API_KEY" service tamp account NUGET_API_KEY
+
+# Windows
+cmdkey /generic:tamp:NUGET_API_KEY /user:tamp /pass:<value>
+```
+
+This is the point of the leg: a secret in a keychain is encrypted at rest and access-controlled by
+the OS, while a secret in an env var is neither, and `export NUGET_API_KEY=…` leaks into child
+environments and shell history.
+
+Notes worth having:
+
+- **`/generic` matters on Windows.** It writes a `CRED_TYPE_GENERIC` entry, which is what Tamp reads
+  via `CredReadW`. `cmdkey /add` is for domain credentials and will not round-trip. (`cmdkey` can
+  write but not read; Tamp reads through the API directly.)
+- **It fails soft.** A missing `secret-tool`, a locked keychain or no entry is not an error — it falls
+  through to the next leg. That is deliberate, so a machine without `libsecret-tools` still builds.
+- **No native dependency.** Tamp.Core shells out to the platform's own CLI on macOS and Linux rather
+  than P/Invoking a crypto API, which is why this leg costs no package reference.
+
+#### Turning a leg off
+
+Both are attribute-level, and both default to `true`:
+
+```csharp
+[Secret("Deploy key", EnvironmentVariable = "DEPLOY_KEY",
+        UseKeychain = false,            // resolve from env ONLY
+        AllowInteractivePrompt = false)] // never prompt -- a CI run must not hang on stdin
+Secret DeployKey;
+```
+
+`AllowInteractivePrompt = false` is the one to reach for on anything that has to come from CI: the
+prompt only fires on an interactive TTY, but setting it false makes the intent explicit and turns a
+missing value into a preflight failure that names the secret.
 
 ### Passing secrets to wrappers
 
