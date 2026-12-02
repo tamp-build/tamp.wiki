@@ -12,17 +12,21 @@ Every first-party Tamp module currently shipping. The contract for each is the s
 
 | Package | Wraps | Reference |
 |---|---|---|
-| `Tamp.Core` | The framework itself — target executor, parameter injection, path API, host detection, secret handling, dry-run, `Polling.Until` async helper, ADR-0018 diagnostics contract. Ships the analyzer family (TAMP001–TAMP006) bundled at `analyzers/dotnet/cs/`. **Current: 1.13.0**. | [analyzers](Tamp-Analyzers) |
+| `Tamp.Core` | The framework itself — target executor, parameter injection, path API, host detection, secret handling, dry-run, `Polling.Until` async helper, ADR-0018 diagnostics contract. Ships the analyzer family (TAMP001–TAMP006) bundled at `analyzers/dotnet/cs/`. **Current: 1.21.0** (`net10.0;net11.0`). | [analyzers](Tamp-Analyzers) |
 | `Tamp.Cli` | The global tool, bare-command flavor (`tamp <target>`) | — |
 | `dotnet-tamp` | The global tool, dotnet-verb flavor (`dotnet tamp <target>`) | — |
+| `Tamp.Components` | Reusable target *shapes* as interface mixins — `IRestore` / `ICompile` / `ITest` / `IPack` plus the `IHaz*` injection contracts (`IHazSolution`, `IHazConfiguration`, `IHazArtifacts`). Tool-agnostic: the interfaces declare the shape, a companion package supplies the bodies. Compose with `class Build : TampBuild, ICompile, ITest, IPack`. ([ADR 0020](https://github.com/tamp-build/tamp/blob/main/docs/adr/0020-tamp-components.md)) | inside `tamp` core repo |
+| `Tamp.Components.NetCli.V10` / `.V11` | The concrete `dotnet` bodies for those shapes, driving the SDK 10 and SDK 11 CLIs respectively. **Pick by the TFM your projects target, not by your SDK:** `.V10` drives SDK 10, which cannot build `net11.0` projects at all. | inside `tamp` core repo |
+| `Tamp.Migrate` | The NUKE → Tamp rewriter behind `tamp migrate nuke` (**preview**). A separate dotnet tool so Roslyn stays out of the `tamp` tool every CI run installs. Parses the NUKE build with no restore and no compile, applies the `auto` rows of the embedded `mapping.yaml`, and leaves a `// TAMP-MIGRATE(<rule-id>)` marker at every site it will not touch. Refuses to run on a dirty git tree. ([ADR 0021](https://github.com/tamp-build/tamp/blob/main/docs/adr/0021-nuke-to-tamp-migration.md)) | [Migrating from NUKE](Migrating-From-NUKE) |
 
 ## .NET toolchain
 
 | Package | Wraps | Reference |
 |---|---|---|
-| [`Tamp.NetCli.V8`](Tamp-NetCli) | .NET 8 SDK CLI (`dotnet build / test / pack / publish / restore / clean / format`) | [reference](Tamp-NetCli) |
+| [`Tamp.NetCli.V8`](Tamp-NetCli) | .NET 8 SDK CLI (`dotnet build / test / pack / publish / restore / clean / format`). **Retargeted, not retired** at 1.21.0: the assembly loads on `net10.0`/`net11.0` and still drives the `dotnet 8` CLI. | [reference](Tamp-NetCli) |
 | [`Tamp.NetCli.V9`](Tamp-NetCli) | .NET 9 SDK CLI | [reference](Tamp-NetCli) |
 | [`Tamp.NetCli.V10`](Tamp-NetCli) | .NET 10 SDK CLI | [reference](Tamp-NetCli) |
+| [`Tamp.NetCli.V11`](Tamp-NetCli) | .NET 11 SDK CLI. Same surface as V10; opened at 1.21.0 when .NET 11 shipped. | [reference](Tamp-NetCli) |
 | `Tamp.DotNetCoverage.V18` | `dotnet-coverage` collector and merge | inside `tamp` core repo |
 | `Tamp.Coverlet.V6` | Coverlet 6 config-builder — type-safe Format / Include / Exclude / UseSourceLink for `dotnet test --collect "XPlat Code Coverage"` | [`tamp-coverlet`](https://github.com/tamp-build/tamp-coverlet) |
 | `Tamp.ReportGenerator.V5` | ReportGenerator — coverage HTML / badge / markdown | [`tamp-reportgenerator`](https://github.com/tamp-build/tamp-reportgenerator) |
@@ -37,6 +41,7 @@ Every first-party Tamp module currently shipping. The contract for each is the s
 | `Tamp.Testcontainers.V4` | Diagnostic library for testcontainers-dotnet pipelines. Probes Docker capability + sibling-container restrictions for CI gating. | [`tamp-testcontainers`](https://github.com/tamp-build/tamp-testcontainers) |
 | `Tamp.AdjacentContainer` / `.Local` / `.Provisioning` | Fixture-side dual-mode container acquisition (adjacent sidecar via env var, local Testcontainers spawn as fallback) plus the CI-side companion that generates the `docker-compose.yml` for sidecars. `.Local` is the split-out adjacent-namespace package. Postgres / Azurite / Service Bus emulator. | [`tamp-adjacent-container`](https://github.com/tamp-build/tamp-adjacent-container) · [`tamp-adjacent-container-provisioning`](https://github.com/tamp-build/tamp-adjacent-container-provisioning) |
 | `Tamp.Helm.V3` | Helm v3 CLI — Upgrade, Template, Lint, Package, Push | [`tamp-helm`](https://github.com/tamp-build/tamp-helm) |
+| `Tamp.Kubectl` | `kubectl` — apply, rollout, get, delete, context selection. Unsuffixed because the CLI's surface is stable across majors (ADR 0002). | [`tamp-kubectl`](https://github.com/tamp-build/tamp-kubectl) |
 | `Tamp.Sccache` | mozilla/sccache shared compile cache — transparent `RUSTC_WRAPPER`. Backends: local, S3, Azure Blob, GCS, Redis, memcached, GitHub Actions cache. | [`tamp-sccache`](https://github.com/tamp-build/tamp-sccache) |
 
 ## JavaScript / TypeScript toolchain
@@ -45,6 +50,7 @@ Every first-party Tamp module currently shipping. The contract for each is the s
 |---|---|---|
 | [`Tamp.Yarn.V4`](Tamp-Yarn) | Yarn Berry 4 (`install`, `run`, workspaces, `npm publish`) | [reference](Tamp-Yarn) |
 | `Tamp.Npm.V10` | npm 10+ CLI — sibling to Tamp.Yarn.V4 | [`tamp-npm`](https://github.com/tamp-build/tamp-npm) |
+| `Tamp.Pnpm.V12` | pnpm 12 CLI — `install`, `run`, `exec`, `dlx`, workspace filtering (`--filter`), `--frozen-lockfile` for CI | [`tamp-pnpm`](https://github.com/tamp-build/tamp-pnpm) |
 | [`Tamp.Turbo.V2`](Tamp-Turbo) | Turborepo 2 (`run`, `prune --docker`, `ls`, `info`, `daemon`) | [reference](Tamp-Turbo) |
 | [`Tamp.Vite.V5`](Tamp-Vite) | Vite 5 (`dev`, `build`, `preview`, `optimize`) **and** Vitest 1 (`run`, `watch`, `related`, `bench`, `typecheck`) | [reference](Tamp-Vite) |
 | [`Tamp.GraphQLCodegen.V5`](Tamp-GraphQLCodegen) | `graphql-code-generator` 5 (`generate`, `init`, `--watch`, `--require`) | [reference](Tamp-GraphQLCodegen) |
@@ -61,6 +67,20 @@ End-to-end: Rust core → Tauri bundle → MSIX package → signed → Partner C
 | `Tamp.Tauri.V2` | Tauri 2.x CLI + the load-bearing `Tauri.ExternalBinPath` helper for the sidecar `binaries/<name>-<target-triple>[.exe]` contract | [`tamp-tauri`](https://github.com/tamp-build/tamp-tauri) |
 | `Tamp.Msix` | Windows MSIX toolchain (`makeappx` + `signtool`) plus `Msix.SetAppxManifestVersion` for 3-part-SemVer-to-4-part-MSIX normalization | [`tamp-msix`](https://github.com/tamp-build/tamp-msix) |
 | `Tamp.MicrosoftStoreCli` | Microsoft Store Developer CLI (msstore-cli) — Partner Center auth + Publish + Submission lifecycle + Flights + Rollout. Replaces the manual Partner Center web-UI submission. | [`tamp-msstore-cli`](https://github.com/tamp-build/tamp-msstore-cli) |
+
+## Go toolchain
+
+| Package | Wraps | Reference |
+|---|---|---|
+| `Tamp.Go` | The `go` CLI — `build`, `test`, `vet`, `mod`. Cross-compilation is **env-driven** (`GOOS` / `GOARCH`) rather than flag-driven, and version stamping goes through `-ldflags`; there is deliberately no `go.mod` version editor. | [`tamp-go`](https://github.com/tamp-build/tamp-go) |
+
+## SharePoint Framework
+
+| Package | Wraps | Reference |
+|---|---|---|
+| `Tamp.Spfx` | SPFx 1.24 build + package chain, with a `.sppkg` deploy gate | [`tamp-spfx`](https://github.com/tamp-build/tamp-spfx) |
+| `Tamp.SpfxCli` | `@microsoft/spfx-cli` | [`tamp-spfx-cli`](https://github.com/tamp-build/tamp-spfx-cli) |
+| `Tamp.Heft.V1` | Rush Stack `heft` 1.x — the build orchestrator SPFx 1.24 moved to | [`tamp-heft`](https://github.com/tamp-build/tamp-heft) |
 
 ## Azure + ADO ops
 
@@ -122,6 +142,7 @@ The Wave 1+2+3 security chain: SBOM + SAST + SCA + secrets producers, plus the t
 | `Tamp.Grype` | Anchore `grype` — reads Syft SBOMs. EPSS + KEV + CVSS composite 0-10 risk scoring. `--fail-on severity` for CI gating. | dep CVEs / vuln matching |
 | `Tamp.SonarScanner.V10` / `Tamp.SonarScannerCli.V6` | SonarScanner for .NET 10 + the standalone CLI | code quality + coverage gating |
 | `Tamp.Eslint.V9` (listed under JS/TS) | ESLint v9 — SARIF emit via `@microsoft/eslint-formatter-sarif` | TS/JS style + best-practice |
+| `Tamp.McpScanner` | Cisco `mcp-scanner` — normalises its JSON to SARIF, carrying the scanned server's identity in `logicalLocations`. Stack-aware YARA packs. | prompt-injection / tool-poisoning in **MCP server** definitions |
 
 ### Runtime scanners (DAST)
 
@@ -177,12 +198,29 @@ Roslyn analyzer SARIF (`SonarAnalyzer.CSharp` + `Roslynator.Analyzers` + `Micros
 | `tamp-beacon` *(self-host server, not a NuGet package)* | Self-hosted OpenTelemetry receiver + dashboard for Tamp builds. Ingests the ADR-0018 diagnostics contract (`Tamp.Build` / `Tamp.Build.Targets` / `Tamp.Build.Commands` sources + the `Tamp.Build` meter). Single Docker image bundling Postgres + Web Push. | [`tamp-beacon`](https://github.com/tamp-build/tamp-beacon) |
 | `tamp-findings` *(self-host server, not a NuGet package)* | Security / quality dashboard with federal-readiness evidence. Ingests SARIF, CycloneDX SBOMs, coverage, test results, and SLSA / in-toto / DSSE provenance; scores each build against a risk policy; produces CISA SSDF attestations, VEX, POA&M, KEV exposure tracking, VDP metadata. Built on `Tamp.Security.Pipeline`, dogfooded on itself. | [`tamp-findings`](https://github.com/tamp-build/tamp-findings) |
 
+## ADR conformance (agentic)
+
+Model-backed review of a repo against its own ADRs, emitting the `conformance.evaluated` evidence of
+[ADR 0023](https://github.com/tamp-build/tamp/blob/main/docs/adr/0023-attestation-evidence-contract.md)
+— a four-valued verdict with a structured reason, provenance, and optional control mapping. The model
+is **BYOK**: pick the adapter for the key you already have; none of them ship a key or a default endpoint.
+
+| Package | Role |
+|---|---|
+| `Tamp.Conformance` | The capability itself plus the provider-agnostic abstraction. Findings route to `tamp-findings`. |
+| `Tamp.Conformance.Anthropic` | Anthropic API adapter |
+| `Tamp.Conformance.Bedrock` | Amazon Bedrock adapter |
+| `Tamp.Conformance.OpenAiCompatible` | Any OpenAI-compatible endpoint (Azure OpenAI, vLLM, LiteLLM, Ollama) |
+| `Tamp.Conformance.Quality` | Quality + SAST evidence capability — multi-source normalisation, dedup, route-by-type, and analysis-coverage completeness |
+
+Source: [`tamp-conformance`](https://github.com/tamp-build/tamp-conformance).
+
 ## Foundation libraries
 
 | Package | Role |
 |---|---|
 | `Tamp.Http` | Foundation `TampApiClient` base class for HTTP-API satellite wrappers — `Secret`-redacted auth, JSON serialization, error mapping. Plus `HttpProbe.WaitForHealthy` for post-deploy smoke. Shared substrate beneath `Tamp.Kudu` / `Tamp.AdoRest.V7` / `Tamp.MicrosoftStoreCli` / `Tamp.PostgresFlex` / `Tamp.YouTrack` / `Tamp.DependencyTrack.V1` / `Tamp.DefectDojo.V2`. |
-| `Tamp.Templates.AspNet` | NuGet-distributed scaffold template loaded by `tamp init --template aspnet`. Preview; CLI 0.2.0+ resolves. |
+| `Tamp.Templates.AspNet` | NuGet-distributed scaffold template resolved by `tamp init` when you name it and the package is restorable. Preview. |
 
 ## Editor integration
 

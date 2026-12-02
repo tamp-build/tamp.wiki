@@ -4,10 +4,11 @@
 - [Getting Started](Getting-Started)
 - [Build Script Authoring](Build-Script-Authoring)
 - [Parameter & Secret Injection](Parameter-And-Secret-Injection)
+- [Build Components](Build-Components)
 - [Paths & Filesystem](Paths-And-Filesystem)
 
 **Modules**
-- [Module Catalog](Module-Catalog) (canonical list, 50+ satellites)
+- [Module Catalog](Module-Catalog) (canonical list, 89 packages)
 - *.NET toolchain*
   - [Tamp.NetCli](Tamp-NetCli)
 - *Containers*
@@ -34,6 +35,8 @@
 **Execution**
 - [Logging & Verbosity](Logging-And-Verbosity)
 - [Failure Handling](Failure-Handling)
+- [Long-Running Services](Long-Running-Services)
+- [Agent Channel](Agent-Channel)
 
 **CI integration**
 - [CI Hosts](CI-Host-Integrations)

@@ -4,7 +4,8 @@ Three commands from zero to running your first target.
 
 ## Prerequisites
 
-- A supported .NET SDK installed: **.NET 8, 9, or 10**. Tamp's first-party packages multi-target all three; pick whichever is on your dev machine. (See [ADR 0015](https://github.com/tamp-build/tamp/blob/main/docs/adr/0015-target-framework-strategy.md) for why.)
+- **The .NET 10 SDK or newer.** Tamp's first-party assemblies multi-target `net10.0;net11.0` as of Tamp 1.21.0 — .NET 11 shipped 2026-11-10 and .NET 8 and .NET 9 reached end of support the same day. The scaffolded `build/Build.csproj` targets `net10.0`, so SDK 10 is enough to run a Tamp build; you only need **SDK 11** if your *own* projects target `net11.0`. (See [ADR 0015](https://github.com/tamp-build/tamp/blob/main/docs/adr/0015-target-framework-strategy.md) for the rule.)
+- **Still on `net8.0` or `net9.0`?** Pin Tamp **1.20.1**, the last line carrying `net8.0;net9.0;net10.0` assets. 1.21.0 has nothing your project can resolve and fails restore with NU1202 rather than falling back. Use 1.20.1 and not 1.20.0: it carries the SARIF absent-`level` fix ([tamp#166](https://github.com/tamp-build/tamp/issues/166)), which is security-relevant.
 - `git` (for repository discovery — Tamp walks up looking for `.git` to find the project root).
 
 ## The three-line on-ramp
@@ -28,7 +29,7 @@ That's it. `tamp init` writes five files into the current directory:
 
 The scaffold is **embedded in the CLI binary**, so `tamp init` works offline. It refuses to overwrite an existing `build/Build.cs` unless `--force` is passed; re-running it on a tamped repo without `--force` is a clean no-op.
 
-### Templates (0.2.0+)
+### Templates
 
 Pick the shape that matches your repo. Default is `minimal`:
 
@@ -38,7 +39,7 @@ tamp init --template library      # minimal + typed Pack target with nupkg outpu
 tamp init --template monorepo     # per-project Test fan-out + Ci aggregate + Pack
 ```
 
-All three are embedded — no network round-trip, no template-package install. Run `tamp init --list-templates` to enumerate.
+All three are embedded — no template-package install. Run `tamp init --list-templates` to enumerate.
 
 ## What you get — the scaffolded `Build.cs`
 
@@ -117,28 +118,47 @@ The output ends with a build summary table:
 
 ```bash
 tamp init                                 # default minimal template in cwd
-tamp init --template library              # pick a non-default template (0.2.0+)
-tamp init --template monorepo             # per-project Test fan-out (0.2.0+)
+tamp init --template library              # pick a non-default template
+tamp init --template monorepo             # per-project Test fan-out
+tamp init --settings-style init           # wrapper settings as object initialisers, not fluent setters
 tamp init --solution path/to/Foo.slnx     # explicit solution (otherwise auto-detected)
+tamp init --tamp-version 1.21.0           # pin this Tamp version; skips the NuGet lookup
 tamp init --dry-run                       # print would-write list; touch nothing
-tamp init --force                         # overwrite existing files (0.2.0+)
+tamp init --force                         # overwrite existing files
 tamp init --list-templates                # list templates from registered sources
 tamp init --help                          # full help
 ```
 
+`--settings-style` picks the shape of every wrapper call in the generated `Build.cs`. Default is
+`fluent`; both compile to the same `CommandPlan`:
+
+```csharp
+// --settings-style fluent  (default)
+DotNet.Build(s => s.SetProject(Solution.Path).SetConfiguration(Configuration).SetNoRestore(true))
+
+// --settings-style init
+DotNet.Build(new DotNetBuildSettings { Project = Solution.Path, Configuration = Configuration, NoRestore = true })
+```
+
+Four more flags are **parsed but not yet implemented**, and `tamp init --help` labels them as such:
+`--template-source <pkg>` and `--offline` and `--with-ci <vendor>` (slated 0.3.0 of the scaffold
+surface), `--interactive` (0.4.0). Passing one is accepted and ignored rather than rejected.
+
 Solution detection: if there's exactly one `.slnx` (preferred) or `.sln` at the repo root, `tamp init` picks it up. Zero or multiple solutions — the scaffold falls back to `[Solution]`'s auto-discovery and tells you in the output.
 
-Versions in the generated `build/Build.csproj` are pinned to the CLI's own version — the CLI that scaffolded you ships with a known-good `Tamp.Core`. Floating versions in build scripts have caused enough pain that we don't generate them. To upgrade Tamp later, edit the two `PackageReference` lines manually (or wait for `tamp upgrade`, deferred).
+Versions in the generated `build/Build.csproj` are **pinned, never floating** — floating versions in build scripts have caused enough pain that we don't generate them. The pin is resolved at scaffold time: `tamp init` looks up the newest stable `Tamp.Core` on nuget.org and uses that, never anything older than the CLI doing the scaffolding. If NuGet can't be reached inside 5 seconds it falls back to the CLI's own version, so the on-ramp still works offline. `--tamp-version <x>` pins an explicit version and skips the lookup entirely; `TAMP_NUGET_FLAT_CONTAINER_URL` points the lookup at a different v3 feed.
+
+All three Tamp pins — `Tamp.Core`, `Tamp.NetCli.V10` and `dotnet-tamp` in the tool manifest — get the same version. To upgrade later, edit those references (there is no `tamp upgrade` yet).
 
 ### Template availability
 
-All three embedded templates (`minimal`, `library`, `monorepo`) ship inside the CLI binary and work offline. NuGet-distributed templates (e.g. `Tamp.Templates.AspNet`) are resolved at scaffold time when you pass `--template aspnet` and the corresponding NuGet package is restorable. The `--template-source <pkg>` flag for pinning a specific template package is planned for 0.3.0+.
+All three embedded templates (`minimal`, `library`, `monorepo`) ship inside the CLI binary and need no network. NuGet-distributed templates (e.g. `Tamp.Templates.AspNet`) are resolved at scaffold time when you pass their name and the package is restorable. `--template-source <pkg>`, for pinning a specific template package, is parsed but not yet implemented.
 
 ## Bootstrapping a non-empty project
 
-`tamp init` works on existing repos that already have a `.slnx` / `.sln` solution. The probe finds your solution; the generated `Build.cs` references it via `[Solution]`. If you already have a `build/Build.cs` — `tamp init` refuses to overwrite and tells you. `--force` lands in 0.2.0.
+`tamp init` works on existing repos that already have a `.slnx` / `.sln` solution. The probe finds your solution; the generated `Build.cs` references it via `[Solution]`. If you already have a `build/Build.cs` — `tamp init` refuses to overwrite and tells you; `--force` overwrites.
 
-For repos with a layout the probe doesn't understand (multi-solution monorepos, Yarn-workspace polyglots), `tamp init` still scaffolds the minimal Build.cs and you wire up the `[Solution]` / sub-build details by hand. Monorepo / Yarn / Turborepo probes land in 0.2.0.
+For repos with a layout the probe doesn't understand, `tamp init` still scaffolds the Build.cs and you wire up the `[Solution]` / sub-build details by hand. There is **one probe today**, for .NET solutions (`DotnetSolutionProbe`): it looks for a single `.slnx` or `.sln`. Yarn-workspace and Turborepo probes do not exist yet — the `monorepo` *template* fans `Test` out per project, but it does not detect a JS monorepo for you. Point `[Solution]` at the right place, or drop it (see below).
 
 ## What if I'm not building a .NET project?
 
@@ -158,4 +178,7 @@ That surfaces on the diagnostic spans as `tamp.build.project.name="HoldFast"` an
 - **[Build Script Authoring](Build-Script-Authoring)** — the full DSL surface: dependencies, ordering, triggers, conditionals, failure handlers.
 - **[Parameter & Secret Injection](Parameter-And-Secret-Injection)** — `[Solution]`, `[GitRepository]`, `[NuGetPackage]`, `[Secret]`, `[BuildProject]`.
 - **[Module Catalog](Module-Catalog)** — every wrapper Tamp ships and how its surface is shaped.
+- **[Build Components](Build-Components)** — once the scaffolded targets start looking the same in every repo, stop copying them: `class Build : TampBuild, IDotNetTest, IDotNetPack` is a complete build script.
+- **[Long-Running Services](Long-Running-Services)** — if a target needs a dev server, emulator or database running: `ManagedProcess`, readiness checks, and what Ctrl-C does.
+- **[Agent Channel](Agent-Channel)** — the machine-readable side: `--events`, `--reporter=json` and `tamp mcp`.
 - **[Pitfalls](Pitfalls)** — destructive Clean patterns, yarn berry recovery, BuildKit migration warnings. Worth a five-minute read before your first non-trivial build.

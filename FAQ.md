@@ -64,7 +64,26 @@ Tamp is an architectural rethink of the same problem space NUKE addresses. The t
 
 ## Does Tamp support locked-down environments?
 
-Yes — that's actually one of the reasons multi-targeting net8/net9/net10 was a v0 must-have. Federal contracts and corporate VDIs that are pinned to .NET 8 are a real consumer cohort. Tamp's first-party assemblies multi-target `net8.0;net9.0;net10.0` (per [ADR 0015](https://github.com/tamp-build/tamp/blob/main/docs/adr/0015-target-framework-strategy.md)).
+Yes — multi-targeting every in-support release is the policy that exists for them. Federal contracts and
+corporate VDIs pinned to an older SDK are a real consumer cohort, and [ADR 0015](https://github.com/tamp-build/tamp/blob/main/docs/adr/0015-target-framework-strategy.md)
+commits to tracking Microsoft's support calendar exactly: a TFM is added the day a release ships and
+dropped the day Microsoft ends its support.
+
+**That rule has now fired.** .NET 11 shipped 2026-11-10, .NET 8 and .NET 9 reached end of support the same
+day, so first-party assemblies multi-target **`net10.0;net11.0`** as of Tamp **1.21.0**.
+
+If your fleet is still on `net8.0` or `net9.0`, **pin Tamp 1.20.1** — the last line carrying
+`net8.0;net9.0;net10.0`. Restoring 1.21.0 there fails with NU1202 (no compatible assets) rather than
+silently resolving something older, which is the honest failure. Pin 1.20.1 rather than 1.20.0: it carries
+the SARIF absent-`level` fix ([tamp#166](https://github.com/tamp-build/tamp/issues/166)), where a finding
+whose scanner omitted `level` was read as `None` — the *least* severe value — and written back into the
+evidence file as `"level": "none"`. On a locked-down fleet that evidence is usually the point, so this is
+not a patch to skip.
+
+Note that which runtime a wrapper **runs on** and which CLI it **drives** are independent axes.
+`Tamp.NetCli.V8` and `Tamp.NetCli.V9` were retargeted, not retired: their assemblies load on
+`net10.0`/`net11.0` and still wrap the `dotnet 8` and `dotnet 9` CLIs, because locked-down environments keep
+older SDKs installed for years past EOL.
 
 For air-gapped scenarios where `dotnet tool install` can't reach nuget.org, the `[NuGetPackage]` attribute has a `LocalCachePath` escape hatch that resolves from a pre-staged tools directory.
 
