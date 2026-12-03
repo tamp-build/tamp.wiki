@@ -12,7 +12,7 @@ Every first-party Tamp module currently shipping. The contract for each is the s
 
 | Package | Wraps | Reference |
 |---|---|---|
-| `Tamp.Core` | The framework itself — target executor, parameter injection, path API, host detection, secret handling, dry-run, `Polling.Until` async helper, ADR-0018 diagnostics contract. Ships the analyzer family (TAMP001–TAMP006) bundled at `analyzers/dotnet/cs/`. **Current: 1.21.0** (`net10.0;net11.0`). | [analyzers](Tamp-Analyzers) |
+| `Tamp.Core` | The framework itself — target executor, parameter injection, path API, host detection, secret handling, dry-run, `Polling.Until` async helper, ADR-0018 diagnostics contract. Ships the analyzer family (TAMP001–TAMP006) bundled at `analyzers/dotnet/cs/`. **Current: 1.21.1** (`net10.0;net11.0`). | [analyzers](Tamp-Analyzers) |
 | `Tamp.Cli` | The global tool, bare-command flavor (`tamp <target>`) | — |
 | `dotnet-tamp` | The global tool, dotnet-verb flavor (`dotnet tamp <target>`) | — |
 | `Tamp.Components` | Reusable target *shapes* as interface mixins — `IRestore` / `ICompile` / `ITest` / `IPack` plus the `IHaz*` injection contracts (`IHazSolution`, `IHazConfiguration`, `IHazArtifacts`). Tool-agnostic: the interfaces declare the shape, a companion package supplies the bodies. Compose with `class Build : TampBuild, ICompile, ITest, IPack`. ([ADR 0020](https://github.com/tamp-build/tamp/blob/main/docs/adr/0020-tamp-components.md)) | inside `tamp` core repo |
